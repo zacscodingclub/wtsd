@@ -77,4 +77,15 @@ RSpec.describe "Templates", type: :request do
       expect(template.reload.components).to eq(components)
     end
   end
+
+  describe "DELETE /templates/:id" do
+    it "destroys the template and redirects" do
+      template = create(:template)
+      expect {
+        delete template_path(template)
+      }.to change(Template, :count).by(-1)
+
+      expect(response).to redirect_to(templates_path)
+    end
+  end
 end
