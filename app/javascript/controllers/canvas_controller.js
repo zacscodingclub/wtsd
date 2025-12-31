@@ -106,47 +106,102 @@ export default class extends Controller {
     const canvas = this.element
     const controller = this
 
-    interact(".absolute[data-component-id]").draggable({
-      inertia: true,
-      modifiers: [
-        interact.modifiers.restrictRect({
-          restriction: "parent",
-          endOnly: true
-        })
-      ],
-      listeners: {
-        move(event) {
-          const target = event.target
-          const canvasRect = canvas.getBoundingClientRect()
+    interact(".absolute[data-component-id]")
+      .draggable({
+        inertia: true,
+        modifiers: [
+          interact.modifiers.restrictRect({
+            restriction: "parent",
+            endOnly: true
+          })
+        ],
+        listeners: {
+          move(event) {
+            const target = event.target
+            const canvasRect = canvas.getBoundingClientRect()
 
-          // Convert pixel movement to percentage
-          const deltaXPercent = (event.dx / canvasRect.width) * 100
-          const deltaYPercent = (event.dy / canvasRect.height) * 100
+            const deltaXPercent = (event.dx / canvasRect.width) * 100
+            const deltaYPercent = (event.dy / canvasRect.height) * 100
 
-          const currentX = parseFloat(target.style.left) || 0
-          const currentY = parseFloat(target.style.top) || 0
+            const currentX = parseFloat(target.style.left) || 0
+            const currentY = parseFloat(target.style.top) || 0
 
-          const newX = Math.max(0, Math.min(100 - parseFloat(target.style.width), currentX + deltaXPercent))
-          const newY = Math.max(0, Math.min(100 - parseFloat(target.style.height), currentY + deltaYPercent))
+            const newX = Math.max(0, Math.min(100 - parseFloat(target.style.width), currentX + deltaXPercent))
+            const newY = Math.max(0, Math.min(100 - parseFloat(target.style.height), currentY + deltaYPercent))
 
-          target.style.left = `${newX}%`
-          target.style.top = `${newY}%`
-        },
-        end(event) {
-          const componentId = event.target.dataset.componentId
-          const newX = parseFloat(event.target.style.left)
-          const newY = parseFloat(event.target.style.top)
+            target.style.left = `${newX}%`
+            target.style.top = `${newY}%`
+          },
+          end(event) {
+            const componentId = event.target.dataset.componentId
+            const newX = parseFloat(event.target.style.left)
+            const newY = parseFloat(event.target.style.top)
 
-          controller.updateComponentPosition(componentId, newX, newY)
+            controller.updateComponentPosition(componentId, newX, newY)
+          }
         }
-      }
-    })
+      })
+      .resizable({
+        edges: { left: true, right: true, bottom: true, top: true },
+        modifiers: [
+          interact.modifiers.restrictEdges({
+            outer: "parent"
+          }),
+          interact.modifiers.restrictSize({
+            min: { width: 50, height: 50 }
+          })
+        ],
+        listeners: {
+          move(event) {
+            const target = event.target
+            const canvasRect = canvas.getBoundingClientRect()
+
+            // Update size
+            const widthPercent = (event.rect.width / canvasRect.width) * 100
+            const heightPercent = (event.rect.height / canvasRect.height) * 100
+
+            target.style.width = `${widthPercent}%`
+            target.style.height = `${heightPercent}%`
+
+            // Update position if resizing from left or top edge
+            if (event.deltaRect.left !== 0) {
+              const currentX = parseFloat(target.style.left) || 0
+              const deltaXPercent = (event.deltaRect.left / canvasRect.width) * 100
+              target.style.left = `${currentX + deltaXPercent}%`
+            }
+            if (event.deltaRect.top !== 0) {
+              const currentY = parseFloat(target.style.top) || 0
+              const deltaYPercent = (event.deltaRect.top / canvasRect.height) * 100
+              target.style.top = `${currentY + deltaYPercent}%`
+            }
+          },
+          end(event) {
+            const componentId = event.target.dataset.componentId
+            const x = parseFloat(event.target.style.left)
+            const y = parseFloat(event.target.style.top)
+            const width = parseFloat(event.target.style.width)
+            const height = parseFloat(event.target.style.height)
+
+            controller.updateComponent(componentId, { position: { x, y }, size: { width, height } })
+          }
+        }
+      })
   }
 
   updateComponentPosition(id, x, y) {
     this.componentsValue = this.componentsValue.map(c => {
       if (c.id === id) {
         return { ...c, position: { x, y } }
+      }
+      return c
+    })
+    this.saveToServer()
+  }
+
+  updateComponent(id, updates) {
+    this.componentsValue = this.componentsValue.map(c => {
+      if (c.id === id) {
+        return { ...c, ...updates }
       }
       return c
     })
