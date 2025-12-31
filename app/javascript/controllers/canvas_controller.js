@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import interact from "interactjs"
 
 export default class extends Controller {
   static values = {
@@ -9,6 +10,67 @@ export default class extends Controller {
 
   connect() {
     this.renderComponents()
+    this.setupDropZone()
+    this.setupDraggableSidebar()
+  }
+
+  setupDropZone() {
+    interact(this.element).dropzone({
+      accept: "[data-component-type]",
+      ondrop: (event) => {
+        const type = event.relatedTarget.dataset.componentType
+        const rect = this.element.getBoundingClientRect()
+        const x = ((event.dragEvent.clientX - rect.left) / rect.width) * 100
+        const y = ((event.dragEvent.clientY - rect.top) / rect.height) * 100
+
+        this.addComponent(type, x, y)
+      }
+    })
+  }
+
+  setupDraggableSidebar() {
+    interact("[data-component-type]").draggable({
+      inertia: true,
+      autoScroll: true,
+      listeners: {
+        start(event) {
+          event.target.classList.add("opacity-50")
+        },
+        move(event) {
+          // Visual feedback while dragging
+        },
+        end(event) {
+          event.target.classList.remove("opacity-50")
+        }
+      }
+    })
+  }
+
+  addComponent(type, x, y) {
+    const component = {
+      id: crypto.randomUUID(),
+      type: type,
+      position: { x: Math.max(0, x - 15), y: Math.max(0, y - 10) },
+      size: { width: 30, height: 20 },
+      config: this.defaultConfigFor(type)
+    }
+
+    this.componentsValue = [...this.componentsValue, component]
+    this.renderComponents()
+    this.saveToServer()
+  }
+
+  defaultConfigFor(type) {
+    switch (type) {
+      case "schedule":
+        return { start_time: "06:00", end_time: "21:00", interval: 30 }
+      case "task_list":
+        return { rows: 8, checkbox_style: "square", title: "" }
+      case "notes":
+        return { line_style: "lined", title: "" }
+      default:
+        return {}
+    }
   }
 
   renderComponents() {
@@ -22,19 +84,42 @@ export default class extends Controller {
     this.componentsValue.forEach(component => {
       this.renderComponent(component)
     })
+
+    this.setupComponentInteraction()
   }
 
   renderComponent(component) {
     const el = document.createElement("div")
     el.id = `component-${component.id}`
-    el.className = "absolute border-2 border-blue-400 bg-blue-50 cursor-move"
+    el.className = "absolute border-2 border-blue-400 bg-blue-50 cursor-move select-none"
     el.dataset.componentId = component.id
     el.style.left = `${component.position.x}%`
     el.style.top = `${component.position.y}%`
     el.style.width = `${component.size.width}%`
     el.style.height = `${component.size.height}%`
-    el.innerHTML = `<span class="text-xs p-1">${component.type}</span>`
+    el.innerHTML = `<span class="text-xs p-1 font-medium">${component.type}</span>`
 
     this.element.appendChild(el)
+  }
+
+  setupComponentInteraction() {
+    // Will be implemented in next task
+  }
+
+  async saveToServer() {
+    const response = await fetch(`/templates/${this.templateIdValue}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": document.querySelector("[name='csrf-token']").content
+      },
+      body: JSON.stringify({
+        template: { components: JSON.stringify(this.componentsValue) }
+      })
+    })
+
+    if (!response.ok) {
+      console.error("Failed to save template")
+    }
   }
 }
