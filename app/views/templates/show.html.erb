@@ -1,0 +1,19 @@
+<div class="print:hidden bg-gray-100 p-4 flex justify-between items-center">
+  <div>
+    <h1 class="text-xl font-bold"><%= @template.name %></h1>
+    <p class="text-gray-500 text-sm"><%= @template.paper_size.upcase %></p>
+  </div>
+  <div class="flex gap-4">
+    <%= link_to "Edit", edit_template_path(@template), class: "text-blue-600 hover:underline" %>
+    <button onclick="window.print()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+      Print
+    </button>
+  </div>
+</div>
+
+<div id="print-area" class="bg-white mx-auto my-8 print:m-0 shadow-lg print:shadow-none"
+     data-paper-size="<%= @template.paper_size %>"
+     style="<%= @template.letter? ? 'width: 8.5in; height: 11in;' : 'width: 210mm; height: 297mm;' %>">
+  <%# Components will be rendered here %>
+  <p class="p-8 text-gray-400 print:hidden">Template components will appear here</p>
+</div>

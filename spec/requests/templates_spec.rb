@@ -35,4 +35,18 @@ RSpec.describe "Templates", type: :request do
       expect(response).to have_http_status(:unprocessable_entity)
     end
   end
+
+  describe "GET /templates/:id" do
+    it "returns success" do
+      template = create(:template)
+      get template_path(template)
+      expect(response).to have_http_status(:success)
+    end
+
+    it "displays the template name" do
+      template = create(:template, name: "Print Me")
+      get template_path(template)
+      expect(response.body).to include("Print Me")
+    end
+  end
 end
