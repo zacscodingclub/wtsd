@@ -103,7 +103,54 @@ export default class extends Controller {
   }
 
   setupComponentInteraction() {
-    // Will be implemented in next task
+    const canvas = this.element
+    const controller = this
+
+    interact(".absolute[data-component-id]").draggable({
+      inertia: true,
+      modifiers: [
+        interact.modifiers.restrictRect({
+          restriction: "parent",
+          endOnly: true
+        })
+      ],
+      listeners: {
+        move(event) {
+          const target = event.target
+          const canvasRect = canvas.getBoundingClientRect()
+
+          // Convert pixel movement to percentage
+          const deltaXPercent = (event.dx / canvasRect.width) * 100
+          const deltaYPercent = (event.dy / canvasRect.height) * 100
+
+          const currentX = parseFloat(target.style.left) || 0
+          const currentY = parseFloat(target.style.top) || 0
+
+          const newX = Math.max(0, Math.min(100 - parseFloat(target.style.width), currentX + deltaXPercent))
+          const newY = Math.max(0, Math.min(100 - parseFloat(target.style.height), currentY + deltaYPercent))
+
+          target.style.left = `${newX}%`
+          target.style.top = `${newY}%`
+        },
+        end(event) {
+          const componentId = event.target.dataset.componentId
+          const newX = parseFloat(event.target.style.left)
+          const newY = parseFloat(event.target.style.top)
+
+          controller.updateComponentPosition(componentId, newX, newY)
+        }
+      }
+    })
+  }
+
+  updateComponentPosition(id, x, y) {
+    this.componentsValue = this.componentsValue.map(c => {
+      if (c.id === id) {
+        return { ...c, position: { x, y } }
+      }
+      return c
+    })
+    this.saveToServer()
   }
 
   async saveToServer() {
