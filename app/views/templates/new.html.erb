@@ -1,0 +1,30 @@
+<div class="container mx-auto px-4 py-8 max-w-md">
+  <h1 class="text-3xl font-bold mb-8">New Template</h1>
+
+  <%= form_with model: @template, class: "space-y-4" do |f| %>
+    <% if @template.errors.any? %>
+      <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+        <ul>
+          <% @template.errors.full_messages.each do |msg| %>
+            <li><%= msg %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <div>
+      <%= f.label :name, class: "block text-sm font-medium text-gray-700" %>
+      <%= f.text_field :name, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500", autofocus: true %>
+    </div>
+
+    <div>
+      <%= f.label :paper_size, class: "block text-sm font-medium text-gray-700" %>
+      <%= f.select :paper_size, ::Template.paper_sizes.keys.map { |s| [s.upcase, s] }, {}, class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500" %>
+    </div>
+
+    <div class="flex gap-4">
+      <%= f.submit "Create Template", class: "bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 cursor-pointer" %>
+      <%= link_to "Cancel", templates_path, class: "text-gray-600 hover:underline py-2" %>
+    </div>
+  <% end %>
+</div>
