@@ -49,4 +49,32 @@ RSpec.describe "Templates", type: :request do
       expect(response.body).to include("Print Me")
     end
   end
+
+  describe "GET /templates/:id/edit" do
+    it "returns success" do
+      template = create(:template)
+      get edit_template_path(template)
+      expect(response).to have_http_status(:success)
+    end
+  end
+
+  describe "PATCH /templates/:id" do
+    it "updates the template" do
+      template = create(:template, name: "Old Name")
+      patch template_path(template), params: { template: { name: "New Name" } }
+      expect(template.reload.name).to eq("New Name")
+    end
+
+    it "updates components via JSON" do
+      template = create(:template)
+      components = [{ "id" => "123", "type" => "schedule" }]
+
+      patch template_path(template),
+            params: { template: { components: components.to_json } },
+            as: :json
+
+      expect(response).to have_http_status(:success)
+      expect(template.reload.components).to eq(components)
+    end
+  end
 end

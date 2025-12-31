@@ -1,0 +1,54 @@
+<div class="h-screen flex flex-col">
+  <%# Top toolbar %>
+  <header class="bg-gray-800 text-white px-4 py-2 flex justify-between items-center print:hidden">
+    <div class="flex items-center gap-4">
+      <%= link_to "← Back", templates_path, class: "hover:underline" %>
+      <h1 class="font-semibold"><%= @template.name %></h1>
+    </div>
+    <div class="flex items-center gap-4">
+      <span class="text-gray-400 text-sm"><%= @template.paper_size.upcase %></span>
+      <%= link_to "Preview", template_path(@template), class: "bg-green-600 px-3 py-1 rounded hover:bg-green-700", target: "_blank" %>
+    </div>
+  </header>
+
+  <%# Three-panel layout %>
+  <div class="flex-1 flex overflow-hidden">
+    <%# Left sidebar - Components %>
+    <aside class="w-64 bg-gray-100 border-r p-4 overflow-y-auto">
+      <h2 class="font-semibold mb-4">Components</h2>
+      <div class="space-y-2">
+        <div class="bg-white border rounded p-3 cursor-move hover:shadow" data-component-type="schedule">
+          <div class="font-medium">Schedule</div>
+          <div class="text-xs text-gray-500">Time-blocked slots</div>
+        </div>
+        <div class="bg-white border rounded p-3 cursor-move hover:shadow" data-component-type="task_list">
+          <div class="font-medium">Task List</div>
+          <div class="text-xs text-gray-500">Checkbox items</div>
+        </div>
+        <div class="bg-white border rounded p-3 cursor-move hover:shadow" data-component-type="notes">
+          <div class="font-medium">Notes</div>
+          <div class="text-xs text-gray-500">Freeform writing area</div>
+        </div>
+      </div>
+    </aside>
+
+    <%# Center - Canvas %>
+    <main class="flex-1 bg-gray-200 p-8 overflow-auto flex items-start justify-center">
+      <div id="canvas"
+           class="bg-white shadow-lg relative"
+           data-controller="canvas"
+           data-canvas-template-id-value="<%= @template.id %>"
+           data-canvas-paper-size-value="<%= @template.paper_size %>"
+           data-canvas-components-value="<%= @template.components.to_json %>"
+           style="<%= @template.letter? ? 'width: 8.5in; height: 11in;' : 'width: 210mm; height: 297mm;' %>">
+        <%# Components rendered by Stimulus %>
+      </div>
+    </main>
+
+    <%# Right sidebar - Properties %>
+    <aside id="properties-panel" class="w-72 bg-gray-100 border-l p-4 overflow-y-auto">
+      <h2 class="font-semibold mb-4">Properties</h2>
+      <p class="text-gray-500 text-sm">Select a component to edit its properties.</p>
+    </aside>
+  </div>
+</div>
