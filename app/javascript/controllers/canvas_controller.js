@@ -9,12 +9,21 @@ export default class extends Controller {
   }
 
   connect() {
+    this.element.__stimulus_controller = this
+    this.selectedComponentId = null
     this.renderComponents()
     this.setupDropZone()
     this.setupDraggableSidebar()
+    this.setupKeyboardShortcuts()
   }
 
   setupDropZone() {
+    this.element.addEventListener("click", (event) => {
+      if (event.target === this.element) {
+        this.deselectAll()
+      }
+    })
+
     interact(this.element).dropzone({
       accept: "[data-component-type]",
       ondrop: (event) => {
@@ -24,6 +33,17 @@ export default class extends Controller {
         const y = ((event.dragEvent.clientY - rect.top) / rect.height) * 100
 
         this.addComponent(type, x, y)
+      }
+    })
+  }
+
+  setupKeyboardShortcuts() {
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Delete" || event.key === "Backspace") {
+        if (this.selectedComponentId && document.activeElement.tagName !== "INPUT") {
+          event.preventDefault()
+          this.deleteComponent(this.selectedComponentId)
+        }
       }
     })
   }
@@ -99,7 +119,83 @@ export default class extends Controller {
     el.style.height = `${component.size.height}%`
     el.innerHTML = `<span class="text-xs p-1 font-medium">${component.type}</span>`
 
+    el.addEventListener("click", (event) => {
+      event.stopPropagation()
+      this.selectComponent(component.id)
+    })
+
     this.element.appendChild(el)
+  }
+
+  selectComponent(id) {
+    this.selectedComponentId = id
+
+    // Update visual selection
+    this.element.querySelectorAll("[data-component-id]").forEach(el => {
+      if (el.dataset.componentId === id) {
+        el.classList.remove("border-blue-400", "bg-blue-50")
+        el.classList.add("border-blue-600", "bg-blue-100", "ring-2", "ring-blue-300")
+      } else {
+        el.classList.remove("border-blue-600", "bg-blue-100", "ring-2", "ring-blue-300")
+        el.classList.add("border-blue-400", "bg-blue-50")
+      }
+    })
+
+    this.updatePropertiesPanel()
+  }
+
+  deselectAll() {
+    this.selectedComponentId = null
+    this.element.querySelectorAll("[data-component-id]").forEach(el => {
+      el.classList.remove("border-blue-600", "bg-blue-100", "ring-2", "ring-blue-300")
+      el.classList.add("border-blue-400", "bg-blue-50")
+    })
+    this.updatePropertiesPanel()
+  }
+
+  deleteComponent(id) {
+    this.componentsValue = this.componentsValue.filter(c => c.id !== id)
+    this.selectedComponentId = null
+    this.renderComponents()
+    this.saveToServer()
+    this.updatePropertiesPanel()
+  }
+
+  updatePropertiesPanel() {
+    const panel = document.getElementById("properties-panel")
+    if (!panel) return
+
+    if (!this.selectedComponentId) {
+      panel.innerHTML = `
+        <h2 class="font-semibold mb-4">Properties</h2>
+        <p class="text-gray-500 text-sm">Select a component to edit its properties.</p>
+      `
+      return
+    }
+
+    const component = this.componentsValue.find(c => c.id === this.selectedComponentId)
+    if (!component) return
+
+    panel.innerHTML = `
+      <h2 class="font-semibold mb-4">Properties</h2>
+      <div class="space-y-4">
+        <div>
+          <span class="text-sm font-medium">Type:</span>
+          <span class="text-sm ml-2">${component.type}</span>
+        </div>
+        <button
+          onclick="document.querySelector('[data-controller=canvas]').__stimulus_controller.deleteComponent('${component.id}')"
+          class="w-full bg-red-600 text-white px-3 py-2 rounded hover:bg-red-700 text-sm">
+          Delete Component
+        </button>
+      </div>
+    `
+  }
+
+  deleteSelected() {
+    if (this.selectedComponentId) {
+      this.deleteComponent(this.selectedComponentId)
+    }
   }
 
   setupComponentInteraction() {
