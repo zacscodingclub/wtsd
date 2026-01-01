@@ -95,4 +95,50 @@ RSpec.describe "Canvas", type: :system do
       expect(new_x).to be > 10
     end
   end
+
+  describe "resizing components" do
+    let(:template_with_component) do
+      create(:template, components: [
+        {
+          "id" => "resize-test-1",
+          "type" => "schedule",
+          "position" => { "x" => 10, "y" => 10 },
+          "size" => { "width" => 30, "height" => 20 },
+          "config" => { "start_time" => "06:00", "end_time" => "21:00", "interval" => 30 }
+        }
+      ])
+    end
+
+    it "updates component size when resized from edge" do
+      visit edit_template_path(template_with_component)
+
+      component = find("[data-component-id='resize-test-1']")
+      original_width = component.style("width")
+
+      # Get element bounds to find the right edge
+      rect = page.evaluate_script("document.querySelector('[data-component-id=\"resize-test-1\"]').getBoundingClientRect()")
+      right_edge_x = rect["right"].to_i - 2
+      center_y = (rect["top"] + rect["height"] / 2).to_i
+
+      # Resize from right edge using Selenium actions
+      page.driver.browser.action
+        .move_to_location(right_edge_x, center_y)
+        .click_and_hold
+        .move_by(50, 0)
+        .release
+        .perform
+
+      # Wait for save
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      # Size should have changed
+      new_width = find("[data-component-id='resize-test-1']").style("width")
+      expect(new_width).not_to eq(original_width)
+
+      # Database should be updated
+      template_with_component.reload
+      new_width_value = template_with_component.components.first["size"]["width"]
+      expect(new_width_value).to be > 30
+    end
+  end
 end
