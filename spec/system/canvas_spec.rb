@@ -689,4 +689,152 @@ RSpec.describe "Canvas", type: :system do
       expect(new_left).to eq("50%")
     end
   end
+
+  describe "row height setting" do
+    describe "task_list row height" do
+      let(:template_with_task_list) do
+        create(:template, components: [
+          {
+            "id" => "row-height-test-1",
+            "type" => "task_list",
+            "position" => { "x" => 10, "y" => 10 },
+            "size" => { "width" => 30, "height" => 40 },
+            "config" => { "rows" => 3, "checkbox_style" => "square", "title" => "Tasks", "row_height" => 24 }
+          }
+        ])
+      end
+
+      it "shows row height input in properties panel" do
+        visit edit_template_path(template_with_task_list)
+
+        find("[data-component-id='row-height-test-1']").click
+
+        within("#properties-panel") do
+          expect(page).to have_content("Row Height (px)")
+          expect(page).to have_field("row_height", with: "24")
+        end
+      end
+
+      it "updates row height when changed in properties panel" do
+        visit edit_template_path(template_with_task_list)
+
+        find("[data-component-id='row-height-test-1']").click
+
+        within("#properties-panel") do
+          fill_in "row_height", with: "32"
+        end
+
+        find("#canvas").click
+
+        expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+        template_with_task_list.reload
+        expect(template_with_task_list.components.first["config"]["row_height"]).to eq(32)
+      end
+
+      it "renders rows with specified height" do
+        template = create(:template, components: [
+          {
+            "id" => "row-height-render-1",
+            "type" => "task_list",
+            "position" => { "x" => 10, "y" => 10 },
+            "size" => { "width" => 30, "height" => 40 },
+            "config" => { "rows" => 3, "checkbox_style" => "square", "title" => "", "row_height" => 32 }
+          }
+        ])
+
+        visit edit_template_path(template)
+
+        component = find("[data-component-id='row-height-render-1']")
+        row = component.find("[data-checkbox]", match: :first).find(:xpath, "..")
+
+        expect(row[:style]).to include("height: 32px")
+      end
+
+      it "uses default row height of 24px for new task_list components" do
+        visit edit_template_path(template)
+
+        canvas = find("#canvas")
+        find("[data-component-type='task_list']").drag_to(canvas)
+
+        expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+        template.reload
+        expect(template.components.first["config"]["row_height"]).to eq(24)
+      end
+    end
+
+    describe "notes row height" do
+      let(:template_with_notes) do
+        create(:template, components: [
+          {
+            "id" => "notes-row-height-1",
+            "type" => "notes",
+            "position" => { "x" => 10, "y" => 10 },
+            "size" => { "width" => 30, "height" => 40 },
+            "config" => { "line_style" => "lined", "title" => "Notes", "row_height" => 24 }
+          }
+        ])
+      end
+
+      it "shows row height input in properties panel for notes" do
+        visit edit_template_path(template_with_notes)
+
+        find("[data-component-id='notes-row-height-1']").click
+
+        within("#properties-panel") do
+          expect(page).to have_content("Row Height (px)")
+          expect(page).to have_field("row_height", with: "24")
+        end
+      end
+
+      it "updates notes row height when changed in properties panel" do
+        visit edit_template_path(template_with_notes)
+
+        find("[data-component-id='notes-row-height-1']").click
+
+        within("#properties-panel") do
+          fill_in "row_height", with: "28"
+        end
+
+        find("#canvas").click
+
+        expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+        template_with_notes.reload
+        expect(template_with_notes.components.first["config"]["row_height"]).to eq(28)
+      end
+
+      it "renders note lines with specified height" do
+        template = create(:template, components: [
+          {
+            "id" => "notes-render-height-1",
+            "type" => "notes",
+            "position" => { "x" => 10, "y" => 10 },
+            "size" => { "width" => 30, "height" => 40 },
+            "config" => { "line_style" => "lined", "title" => "", "row_height" => 36 }
+          }
+        ])
+
+        visit edit_template_path(template)
+
+        component = find("[data-component-id='notes-render-height-1']")
+        line = component.find("[data-line]", match: :first)
+
+        expect(line[:style]).to include("height: 36px")
+      end
+
+      it "uses default row height of 24px for new notes components" do
+        visit edit_template_path(template)
+
+        canvas = find("#canvas")
+        find("[data-component-type='notes']").drag_to(canvas)
+
+        expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+        template.reload
+        expect(template.components.first["config"]["row_height"]).to eq(24)
+      end
+    end
+  end
 end

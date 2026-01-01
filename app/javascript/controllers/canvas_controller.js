@@ -261,9 +261,9 @@ export default class extends Controller {
       case "schedule":
         return { start_time: "06:00", end_time: "21:00", interval: 30 }
       case "task_list":
-        return { rows: 8, checkbox_style: "square", title: "" }
+        return { rows: 8, checkbox_style: "square", title: "", row_height: 24 }
       case "notes":
-        return { line_style: "lined", title: "" }
+        return { line_style: "lined", title: "", row_height: 24 }
       default:
         return {}
     }
@@ -462,9 +462,10 @@ export default class extends Controller {
   renderTaskList(config) {
     const rows = []
     const title = config.title || ""
+    const rowHeight = config.row_height || 24
 
     for (let i = 0; i < config.rows; i++) {
-      rows.push(`<div class="flex items-center border-b border-gray-200 p-1"><span data-checkbox class="w-4 h-4 border border-gray-400 mr-2"></span><span class="flex-1"></span></div>`)
+      rows.push(`<div class="flex items-center border-b border-gray-200 px-1" style="height: ${rowHeight}px;"><span data-checkbox class="w-4 h-4 border border-gray-400 mr-2 flex-shrink-0"></span><span class="flex-1"></span></div>`)
     }
 
     return `<div class="h-full overflow-auto">${title ? `<div class="text-xs font-medium p-1">${title}</div>` : ''}${rows.join('')}</div>`
@@ -472,10 +473,11 @@ export default class extends Controller {
 
   renderNotes(config) {
     const title = config.title || ""
+    const rowHeight = config.row_height || 24
     const lines = []
 
     for (let i = 0; i < 10; i++) {
-      lines.push(`<div data-line class="border-b border-gray-200 h-6"></div>`)
+      lines.push(`<div data-line class="border-b border-gray-200" style="height: ${rowHeight}px;"></div>`)
     }
 
     return `<div class="h-full overflow-auto">${title ? `<div class="text-xs font-medium p-1">${title}</div>` : ''}${lines.join('')}</div>`
