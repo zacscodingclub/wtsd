@@ -354,4 +354,163 @@ RSpec.describe "Canvas", type: :system do
       expect(template_with_component.components).to be_empty
     end
   end
+
+  describe "grid snapping" do
+    let(:template_with_component) do
+      create(:template, components: [
+        {
+          "id" => "snap-test-1",
+          "type" => "schedule",
+          "position" => { "x" => 10, "y" => 10 },
+          "size" => { "width" => 30, "height" => 20 },
+          "config" => { "start_time" => "06:00", "end_time" => "21:00", "interval" => 30 }
+        }
+      ])
+    end
+
+    it "snaps component position to 5% grid when dragged" do
+      visit edit_template_path(template_with_component)
+
+      component = find("[data-component-id='snap-test-1']")
+
+      # Drag component by a small amount (not exactly on grid)
+      page.driver.browser.action
+        .click_and_hold(component.native)
+        .move_by(37, 23)  # Arbitrary offset that won't land on grid
+        .release
+        .perform
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_component.reload
+      position = template_with_component.components.first["position"]
+
+      # Position should snap to nearest 5% increment
+      expect(position["x"] % 5).to eq(0)
+      expect(position["y"] % 5).to eq(0)
+    end
+  end
+
+  describe "copy/paste components" do
+    let(:template_with_component) do
+      create(:template, components: [
+        {
+          "id" => "copy-test-1",
+          "type" => "schedule",
+          "position" => { "x" => 10, "y" => 10 },
+          "size" => { "width" => 30, "height" => 20 },
+          "config" => { "start_time" => "06:00", "end_time" => "21:00", "interval" => 30 }
+        }
+      ])
+    end
+
+    it "copies and pastes component with Ctrl+C and Ctrl+V" do
+      visit edit_template_path(template_with_component)
+
+      canvas = find("#canvas")
+      component = find("[data-component-id='copy-test-1']")
+      component.click
+
+      # Copy
+      page.driver.browser.action.key_down(:control).send_keys("c").key_up(:control).perform
+
+      # Paste
+      page.driver.browser.action.key_down(:control).send_keys("v").key_up(:control).perform
+
+      # Should have 2 components now
+      expect(canvas).to have_css("[data-component-id]", count: 2)
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_component.reload
+      expect(template_with_component.components.length).to eq(2)
+
+      # Pasted component should be offset from original
+      original = template_with_component.components.find { |c| c["id"] == "copy-test-1" }
+      pasted = template_with_component.components.find { |c| c["id"] != "copy-test-1" }
+      expect(pasted["position"]["x"]).to be > original["position"]["x"]
+      expect(pasted["position"]["y"]).to be > original["position"]["y"]
+    end
+
+    it "duplicates component with Ctrl+D" do
+      visit edit_template_path(template_with_component)
+
+      canvas = find("#canvas")
+      component = find("[data-component-id='copy-test-1']")
+      component.click
+
+      # Duplicate
+      page.driver.browser.action.key_down(:control).send_keys("d").key_up(:control).perform
+
+      expect(canvas).to have_css("[data-component-id]", count: 2)
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_component.reload
+      expect(template_with_component.components.length).to eq(2)
+    end
+  end
+
+  describe "keyboard shortcuts" do
+    let(:template_with_component) do
+      create(:template, components: [
+        {
+          "id" => "keyboard-test-1",
+          "type" => "schedule",
+          "position" => { "x" => 50, "y" => 50 },
+          "size" => { "width" => 30, "height" => 20 },
+          "config" => { "start_time" => "06:00", "end_time" => "21:00", "interval" => 30 }
+        }
+      ])
+    end
+
+    it "nudges component with arrow keys" do
+      visit edit_template_path(template_with_component)
+
+      component = find("[data-component-id='keyboard-test-1']")
+      component.click
+
+      original_position = template_with_component.components.first["position"].dup
+
+      # Press arrow right
+      page.driver.browser.action.send_keys(:arrow_right).perform
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_component.reload
+      new_position = template_with_component.components.first["position"]
+      expect(new_position["x"]).to be > original_position["x"]
+    end
+
+    it "nudges by larger amount with Shift+Arrow" do
+      visit edit_template_path(template_with_component)
+
+      component = find("[data-component-id='keyboard-test-1']")
+      component.click
+
+      original_position = template_with_component.components.first["position"].dup
+
+      # Press Shift+Arrow right for larger nudge
+      page.driver.browser.action.key_down(:shift).send_keys(:arrow_right).key_up(:shift).perform
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_component.reload
+      new_position = template_with_component.components.first["position"]
+      # Should move by grid size (5%) rather than 1%
+      expect(new_position["x"]).to eq(original_position["x"] + 5)
+    end
+
+    it "deselects component with Escape" do
+      visit edit_template_path(template_with_component)
+
+      component = find("[data-component-id='keyboard-test-1']")
+      component.click
+
+      expect(page).to have_css("[data-component-id='keyboard-test-1'].ring-2")
+
+      # Press Escape
+      page.driver.browser.action.send_keys(:escape).perform
+
+      expect(page).not_to have_css("[data-component-id='keyboard-test-1'].ring-2")
+    end
+  end
 end

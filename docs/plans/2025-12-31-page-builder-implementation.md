@@ -2337,3 +2337,394 @@ git commit -m "fix failing tests"
 - [ ] Undo/redo functionality
 - [ ] Save status indicator
 - [ ] All tests passing
+
+---
+
+## Phase 8: Additional Features
+
+### Task 8.1: Grid Snapping
+
+**Step 1: Add snap grid to canvas controller**
+
+Modify: `app/javascript/controllers/canvas_controller.js`
+
+Add grid snapping modifiers to the draggable and resizable configurations:
+
+```javascript
+// Add to setupComponentInteraction() draggable modifiers:
+interact.modifiers.snap({
+  targets: [
+    interact.snappers.grid({ x: 5, y: 5 })  // 5% grid
+  ],
+  range: Infinity,
+  relativePoints: [{ x: 0, y: 0 }]
+})
+
+// Add to resizable modifiers:
+interact.modifiers.snap({
+  targets: [
+    interact.snappers.grid({ x: 5, y: 5 })
+  ],
+  range: Infinity,
+  offset: 'self'
+})
+```
+
+**Step 2: Add visual grid overlay (optional)**
+
+Modify: `app/views/templates/edit.html.erb`
+
+Add grid overlay inside canvas div:
+
+```erb
+<div class="absolute inset-0 pointer-events-none opacity-10"
+     style="background-image: linear-gradient(to right, #ccc 1px, transparent 1px),
+            linear-gradient(to bottom, #ccc 1px, transparent 1px);
+            background-size: 5% 5%;">
+</div>
+```
+
+**Step 3: Commit**
+
+```bash
+git add -A
+git commit -m "add grid snapping for component positioning"
+```
+
+---
+
+### Task 8.2: Copy/Paste Components
+
+**Step 1: Add clipboard functionality to canvas controller**
+
+Modify: `app/javascript/controllers/canvas_controller.js`
+
+Add to controller class:
+
+```javascript
+connect() {
+  // ... existing code
+  this.clipboard = null
+  this.setupKeyboardListener()
+}
+
+setupKeyboardListener() {
+  document.addEventListener("keydown", (event) => {
+    // ... existing delete/undo/redo handlers
+
+    // Copy: Ctrl+C / Cmd+C
+    if ((event.ctrlKey || event.metaKey) && event.key === "c") {
+      if (this.selectedComponentId && document.activeElement.tagName !== "INPUT") {
+        event.preventDefault()
+        this.copyComponent()
+      }
+    }
+
+    // Paste: Ctrl+V / Cmd+V
+    if ((event.ctrlKey || event.metaKey) && event.key === "v") {
+      if (this.clipboard && document.activeElement.tagName !== "INPUT") {
+        event.preventDefault()
+        this.pasteComponent()
+      }
+    }
+
+    // Duplicate: Ctrl+D / Cmd+D
+    if ((event.ctrlKey || event.metaKey) && event.key === "d") {
+      if (this.selectedComponentId && document.activeElement.tagName !== "INPUT") {
+        event.preventDefault()
+        this.duplicateComponent()
+      }
+    }
+  })
+}
+
+copyComponent() {
+  const component = this.componentsValue.find(c => c.id === this.selectedComponentId)
+  if (component) {
+    this.clipboard = JSON.parse(JSON.stringify(component))
+  }
+}
+
+pasteComponent() {
+  if (!this.clipboard) return
+
+  this.pushToHistory()
+
+  const newComponent = {
+    ...JSON.parse(JSON.stringify(this.clipboard)),
+    id: crypto.randomUUID(),
+    position: {
+      x: Math.min(this.clipboard.position.x + 5, 100 - this.clipboard.size.width),
+      y: Math.min(this.clipboard.position.y + 5, 100 - this.clipboard.size.height)
+    }
+  }
+
+  this.componentsValue = [...this.componentsValue, newComponent]
+  this.renderComponents()
+  this.selectComponent(newComponent.id)
+  this.saveToServer()
+}
+
+duplicateComponent() {
+  this.copyComponent()
+  this.pasteComponent()
+}
+```
+
+**Step 2: Test copy/paste**
+
+Select a component, press Ctrl+C, then Ctrl+V. Verify duplicate appears offset from original.
+
+**Step 3: Commit**
+
+```bash
+git add -A
+git commit -m "add copy/paste/duplicate component functionality"
+```
+
+---
+
+### Task 8.3: Additional Keyboard Shortcuts
+
+**Step 1: Add arrow key nudging and escape to deselect**
+
+Modify: `app/javascript/controllers/canvas_controller.js`
+
+Add to `setupKeyboardListener()`:
+
+```javascript
+// Arrow keys to nudge selected component
+if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+  if (this.selectedComponentId && document.activeElement.tagName !== "INPUT") {
+    event.preventDefault()
+    const nudgeAmount = event.shiftKey ? 5 : 1  // Shift for larger nudge
+    this.nudgeComponent(event.key, nudgeAmount)
+  }
+}
+
+// Escape to deselect
+if (event.key === "Escape") {
+  this.deselectAll()
+}
+```
+
+Add nudge method:
+
+```javascript
+nudgeComponent(direction, amount) {
+  const component = this.componentsValue.find(c => c.id === this.selectedComponentId)
+  if (!component) return
+
+  this.pushToHistory()
+
+  let { x, y } = component.position
+  switch (direction) {
+    case "ArrowUp": y = Math.max(0, y - amount); break
+    case "ArrowDown": y = Math.min(100 - component.size.height, y + amount); break
+    case "ArrowLeft": x = Math.max(0, x - amount); break
+    case "ArrowRight": x = Math.min(100 - component.size.width, x + amount); break
+  }
+
+  this.componentsValue = this.componentsValue.map(c => {
+    if (c.id === this.selectedComponentId) {
+      return { ...c, position: { x, y } }
+    }
+    return c
+  })
+
+  this.renderComponents()
+  this.selectComponent(this.selectedComponentId)
+  this.saveToServer()
+}
+
+deselectAll() {
+  this.selectedComponentId = null
+  this.updateSelectionVisuals()
+  window.dispatchEvent(new CustomEvent("canvas:componentSelected", { detail: { component: null } }))
+}
+```
+
+**Step 2: Commit**
+
+```bash
+git add -A
+git commit -m "add keyboard shortcuts: arrow nudge, escape deselect"
+```
+
+---
+
+### Task 8.4: Multiple Pages per Template
+
+**Step 1: Update Template model**
+
+Modify migration or create new one:
+
+```bash
+rails generate migration AddPagesToTemplates
+```
+
+Modify the migration:
+
+```ruby
+class AddPagesToTemplates < ActiveRecord::Migration[8.1]
+  def change
+    # Change components to pages (array of page objects, each with components)
+    # Each page: { id: uuid, components: [...] }
+    rename_column :templates, :components, :pages
+    change_column_default :templates, :pages, from: [], to: [{ "id" => SecureRandom.uuid, "components" => [] }]
+  end
+end
+```
+
+**Step 2: Update Template model**
+
+Modify: `app/models/template.rb`
+
+```ruby
+class Template < ApplicationRecord
+  enum :paper_size, { letter: 0, a4: 1 }
+
+  validates :name, presence: true
+  validates :paper_size, presence: true
+
+  after_initialize :ensure_pages
+
+  def ensure_pages
+    self.pages ||= [{ "id" => SecureRandom.uuid, "components" => [] }]
+  end
+
+  # For backwards compatibility during migration
+  def components
+    pages&.first&.dig("components") || []
+  end
+
+  def components=(value)
+    self.pages = [{ "id" => pages&.first&.dig("id") || SecureRandom.uuid, "components" => value }]
+  end
+end
+```
+
+**Step 3: Update canvas controller for pages**
+
+Add page navigation to the controller and UI.
+
+**Step 4: Update edit view with page tabs**
+
+Add page tabs above the canvas for switching between pages.
+
+**Step 5: Commit**
+
+```bash
+git add -A
+git commit -m "add multiple pages per template support"
+```
+
+---
+
+### Task 8.5: PDF Export
+
+**Step 1: Add grover gem for PDF generation**
+
+Modify: `Gemfile`
+
+```ruby
+gem "grover"
+```
+
+Run:
+```bash
+bundle install
+```
+
+**Step 2: Create PDF export endpoint**
+
+Modify: `config/routes.rb`
+
+```ruby
+resources :templates do
+  member do
+    get :pdf
+  end
+end
+```
+
+**Step 3: Add PDF action to controller**
+
+Modify: `app/controllers/templates_controller.rb`
+
+```ruby
+def pdf
+  @template = Template.find(params[:id])
+
+  respond_to do |format|
+    format.pdf do
+      pdf = Grover.new(
+        render_to_string(template: "templates/print", layout: "print"),
+        format: @template.letter? ? "Letter" : "A4",
+        margin: { top: "0.5in", bottom: "0.5in", left: "0.5in", right: "0.5in" }
+      ).to_pdf
+
+      send_data pdf, filename: "#{@template.name.parameterize}.pdf", type: "application/pdf"
+    end
+  end
+end
+```
+
+**Step 4: Create print layout**
+
+Create: `app/views/layouts/print.html.erb`
+
+```erb
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <%= stylesheet_link_tag "application", "print" %>
+  </head>
+  <body class="bg-white">
+    <%= yield %>
+  </body>
+</html>
+```
+
+**Step 5: Add PDF download button to show view**
+
+Modify: `app/views/templates/show.html.erb`
+
+```erb
+<%= link_to "Download PDF", pdf_template_path(@template, format: :pdf),
+    class: "bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700" %>
+```
+
+**Step 6: Commit**
+
+```bash
+git add -A
+git commit -m "add PDF export functionality"
+```
+
+---
+
+## Updated Completion Checklist
+
+- [x] Rails app created with PostgreSQL and Tailwind
+- [x] RSpec and FactoryBot configured
+- [x] Template model with JSONB components field
+- [x] Full CRUD for templates
+- [x] Three-panel builder UI
+- [x] interact.js drag and drop from sidebar
+- [x] Component dragging on canvas
+- [x] Component resizing
+- [x] Component selection and deletion
+- [x] Schedule, Task List, Notes components
+- [x] Properties panel for all component types
+- [x] Print stylesheet
+- [x] Server-rendered print view
+- [x] Undo/redo functionality
+- [x] Save status indicator
+- [x] All tests passing
+- [ ] Grid snapping
+- [ ] Copy/paste components
+- [ ] Additional keyboard shortcuts
+- [ ] Multiple pages per template
+- [ ] PDF export

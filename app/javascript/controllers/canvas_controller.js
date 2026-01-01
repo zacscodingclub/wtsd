@@ -12,18 +12,31 @@ export default class extends Controller {
     this.selectedComponentId = null
     this.history = []
     this.redoStack = []
+    this.clipboard = null
+    this.gridSize = 5
     this.renderComponents()
     this.setupDropZone()
     this.setupDraggableSidebar()
     this.setupKeyboardListener()
   }
 
+  snapToGrid(value) {
+    return Math.round(value / this.gridSize) * this.gridSize
+  }
+
   setupKeyboardListener() {
     document.addEventListener("keydown", (event) => {
+      const isInputFocused = ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)
+
       if (event.key === "Delete" || event.key === "Backspace") {
-        if (this.selectedComponentId) {
+        if (this.selectedComponentId && !isInputFocused) {
+          event.preventDefault()
           this.deleteComponent(this.selectedComponentId)
         }
+      }
+
+      if (event.key === "Escape") {
+        this.deselectAll()
       }
 
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
@@ -35,7 +48,100 @@ export default class extends Controller {
           this.undo()
         }
       }
+
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") {
+        if (this.selectedComponentId && !isInputFocused) {
+          event.preventDefault()
+          this.copyComponent()
+        }
+      }
+
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v") {
+        if (this.clipboard && !isInputFocused) {
+          event.preventDefault()
+          this.pasteComponent()
+        }
+      }
+
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "d") {
+        if (this.selectedComponentId && !isInputFocused) {
+          event.preventDefault()
+          this.duplicateComponent()
+        }
+      }
+
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
+        if (this.selectedComponentId && !isInputFocused) {
+          event.preventDefault()
+          const amount = event.shiftKey ? this.gridSize : 1
+          this.nudgeComponent(event.key, amount)
+        }
+      }
     })
+  }
+
+  deselectAll() {
+    this.selectedComponentId = null
+    this.updateSelectionVisuals()
+    window.dispatchEvent(new CustomEvent("canvas:componentSelected", { detail: { component: null } }))
+  }
+
+  copyComponent() {
+    const component = this.componentsValue.find(c => c.id === this.selectedComponentId)
+    if (component) {
+      this.clipboard = JSON.parse(JSON.stringify(component))
+    }
+  }
+
+  pasteComponent() {
+    if (!this.clipboard) return
+
+    this.pushToHistory()
+
+    const newComponent = {
+      ...JSON.parse(JSON.stringify(this.clipboard)),
+      id: crypto.randomUUID(),
+      position: {
+        x: Math.min(this.clipboard.position.x + this.gridSize, 100 - this.clipboard.size.width),
+        y: Math.min(this.clipboard.position.y + this.gridSize, 100 - this.clipboard.size.height)
+      }
+    }
+
+    this.componentsValue = [...this.componentsValue, newComponent]
+    this.renderComponents()
+    this.selectComponent(newComponent.id)
+    this.saveToServer()
+  }
+
+  duplicateComponent() {
+    this.copyComponent()
+    this.pasteComponent()
+  }
+
+  nudgeComponent(direction, amount) {
+    const component = this.componentsValue.find(c => c.id === this.selectedComponentId)
+    if (!component) return
+
+    this.pushToHistory()
+
+    let { x, y } = component.position
+    switch (direction) {
+      case "ArrowUp": y = Math.max(0, y - amount); break
+      case "ArrowDown": y = Math.min(100 - component.size.height, y + amount); break
+      case "ArrowLeft": x = Math.max(0, x - amount); break
+      case "ArrowRight": x = Math.min(100 - component.size.width, x + amount); break
+    }
+
+    this.componentsValue = this.componentsValue.map(c => {
+      if (c.id === this.selectedComponentId) {
+        return { ...c, position: { x, y } }
+      }
+      return c
+    })
+
+    this.renderComponents()
+    this.selectComponent(this.selectedComponentId)
+    this.saveToServer()
   }
 
   pushToHistory() {
@@ -265,6 +371,20 @@ export default class extends Controller {
   updateComponent(id, updates) {
     this.pushToHistory()
 
+    // Apply grid snapping to position and size
+    if (updates.position) {
+      updates.position = {
+        x: this.snapToGrid(updates.position.x),
+        y: this.snapToGrid(updates.position.y)
+      }
+    }
+    if (updates.size) {
+      updates.size = {
+        width: this.snapToGrid(updates.size.width),
+        height: this.snapToGrid(updates.size.height)
+      }
+    }
+
     this.componentsValue = this.componentsValue.map(c => {
       if (c.id === id) {
         return { ...c, ...updates }
@@ -277,9 +397,12 @@ export default class extends Controller {
   updateComponentPosition(id, x, y) {
     this.pushToHistory()
 
+    const snappedX = this.snapToGrid(x)
+    const snappedY = this.snapToGrid(y)
+
     this.componentsValue = this.componentsValue.map(c => {
       if (c.id === id) {
-        return { ...c, position: { x, y } }
+        return { ...c, position: { x: snappedX, y: snappedY } }
       }
       return c
     })
