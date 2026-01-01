@@ -46,6 +46,13 @@ export default class extends Controller {
     `
   }
 
+  escapeHtml(text) {
+    if (!text) return ''
+    const div = document.createElement('div')
+    div.textContent = text
+    return div.innerHTML
+  }
+
   rowHeightField(config) {
     return `
       <div>
@@ -86,6 +93,24 @@ export default class extends Controller {
   }
 
   taskListFields(config) {
+    const items = config.items || []
+    const rows = config.rows || 8
+
+    let itemInputs = ''
+    for (let i = 0; i < rows; i++) {
+      const value = items[i] || ''
+      itemInputs += `
+        <div class="flex items-center gap-1">
+          <span class="text-xs text-gray-400 w-4">${i + 1}</span>
+          <input type="text" name="item_${i}" value="${this.escapeHtml(value)}"
+                 placeholder="Task ${i + 1}"
+                 class="flex-1 border rounded px-2 py-1 text-sm"
+                 data-action="change->properties-panel#updateItem"
+                 data-index="${i}">
+        </div>
+      `
+    }
+
     return `
       <div class="space-y-3">
         <div>
@@ -96,11 +121,18 @@ export default class extends Controller {
         </div>
         <div>
           <label class="block text-sm text-gray-600 mb-1">Number of Rows</label>
-          <input type="number" name="rows" value="${config.rows || 8}" min="1" max="20"
+          <input type="number" name="rows" value="${rows}" min="1" max="30"
                  class="w-full border rounded px-2 py-1 text-sm"
                  data-action="change->properties-panel#updateConfig">
         </div>
         ${this.rowHeightField(config)}
+        <div>
+          <label class="block text-sm text-gray-600 mb-1">Pre-filled Items</label>
+          <div class="space-y-1 max-h-48 overflow-y-auto">
+            ${itemInputs}
+          </div>
+          <p class="text-xs text-gray-400 mt-1">Leave blank for empty rows</p>
+        </div>
       </div>
     `
   }
@@ -213,5 +245,22 @@ export default class extends Controller {
     }
 
     canvasController.updateComponent(this.currentComponent.id, { position: pos, size: size })
+  }
+
+  updateItem(event) {
+    if (!this.currentComponent) return
+
+    const index = parseInt(event.target.dataset.index, 10)
+    const value = event.target.value
+
+    const items = [...(this.currentComponent.config.items || [])]
+    while (items.length <= index) {
+      items.push('')
+    }
+    items[index] = value
+
+    const canvasController = this.getCanvasController()
+    canvasController.updateComponentConfig(this.currentComponent.id, { items })
+    this.currentComponent.config.items = items
   }
 }

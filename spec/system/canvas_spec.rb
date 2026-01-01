@@ -837,4 +837,173 @@ RSpec.describe "Canvas", type: :system do
       end
     end
   end
+
+  describe "editable task items" do
+    let(:template_with_task_list) do
+      create(:template, components: [
+        {
+          "id" => "task-items-test-1",
+          "type" => "task_list",
+          "position" => { "x" => 10, "y" => 10 },
+          "size" => { "width" => 30, "height" => 40 },
+          "config" => { "rows" => 3, "checkbox_style" => "square", "title" => "Tasks", "row_height" => 24, "items" => [] }
+        }
+      ])
+    end
+
+    it "shows pre-filled items section in properties panel" do
+      visit edit_template_path(template_with_task_list)
+
+      find("[data-component-id='task-items-test-1']").click
+
+      within("#properties-panel") do
+        expect(page).to have_content("Pre-filled Items")
+        expect(page).to have_content("Leave blank for empty rows")
+      end
+    end
+
+    it "shows one input per row based on rows count" do
+      visit edit_template_path(template_with_task_list)
+
+      find("[data-component-id='task-items-test-1']").click
+
+      within("#properties-panel") do
+        # Should have 3 inputs for 3 rows
+        expect(page).to have_css("input[name^='item_']", count: 3)
+        expect(page).to have_field("item_0")
+        expect(page).to have_field("item_1")
+        expect(page).to have_field("item_2")
+      end
+    end
+
+    it "shows row number next to each input" do
+      visit edit_template_path(template_with_task_list)
+
+      find("[data-component-id='task-items-test-1']").click
+
+      within("#properties-panel") do
+        expect(page).to have_content("1")
+        expect(page).to have_content("2")
+        expect(page).to have_content("3")
+      end
+    end
+
+    it "saves item text when input is changed" do
+      visit edit_template_path(template_with_task_list)
+
+      find("[data-component-id='task-items-test-1']").click
+
+      within("#properties-panel") do
+        fill_in "item_0", with: "Buy groceries"
+      end
+
+      find("#canvas").click
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_task_list.reload
+      expect(template_with_task_list.components.first["config"]["items"][0]).to eq("Buy groceries")
+    end
+
+    it "displays item text next to checkbox on canvas" do
+      template = create(:template, components: [
+        {
+          "id" => "task-display-test-1",
+          "type" => "task_list",
+          "position" => { "x" => 10, "y" => 10 },
+          "size" => { "width" => 30, "height" => 40 },
+          "config" => { "rows" => 3, "checkbox_style" => "square", "title" => "", "row_height" => 24, "items" => ["Buy groceries", "Walk the dog", ""] }
+        }
+      ])
+
+      visit edit_template_path(template)
+
+      component = find("[data-component-id='task-display-test-1']")
+      expect(component).to have_content("Buy groceries")
+      expect(component).to have_content("Walk the dog")
+    end
+
+    it "updates number of item inputs when rows count changes" do
+      visit edit_template_path(template_with_task_list)
+
+      find("[data-component-id='task-items-test-1']").click
+
+      within("#properties-panel") do
+        expect(page).to have_css("input[name^='item_']", count: 3)
+
+        fill_in "rows", with: "5"
+      end
+
+      find("#canvas").click
+
+      # Re-click to refresh properties panel
+      find("[data-component-id='task-items-test-1']").click
+
+      within("#properties-panel") do
+        expect(page).to have_css("input[name^='item_']", count: 5)
+      end
+    end
+
+    it "escapes HTML in item text to prevent XSS" do
+      template = create(:template, components: [
+        {
+          "id" => "xss-test-1",
+          "type" => "task_list",
+          "position" => { "x" => 10, "y" => 10 },
+          "size" => { "width" => 30, "height" => 40 },
+          "config" => { "rows" => 2, "checkbox_style" => "square", "title" => "", "row_height" => 24, "items" => ["<script>alert('xss')</script>", "Normal text"] }
+        }
+      ])
+
+      visit edit_template_path(template)
+
+      component = find("[data-component-id='xss-test-1']")
+      # The script tag should be displayed as text, not executed
+      expect(component).to have_content("<script>")
+      # Should not have an actual script element
+      expect(component).not_to have_css("script")
+    end
+
+    it "preserves existing items when adding new ones" do
+      template = create(:template, components: [
+        {
+          "id" => "preserve-test-1",
+          "type" => "task_list",
+          "position" => { "x" => 10, "y" => 10 },
+          "size" => { "width" => 30, "height" => 40 },
+          "config" => { "rows" => 3, "checkbox_style" => "square", "title" => "", "row_height" => 24, "items" => ["First task", "", ""] }
+        }
+      ])
+
+      visit edit_template_path(template)
+
+      find("[data-component-id='preserve-test-1']").click
+
+      within("#properties-panel") do
+        expect(page).to have_field("item_0", with: "First task")
+
+        fill_in "item_1", with: "Second task"
+      end
+
+      find("#canvas").click
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template.reload
+      expect(template.components.first["config"]["items"][0]).to eq("First task")
+      expect(template.components.first["config"]["items"][1]).to eq("Second task")
+    end
+
+    it "includes items array in default config for new task_list components" do
+      visit edit_template_path(template)
+
+      canvas = find("#canvas")
+      find("[data-component-type='task_list']").drag_to(canvas)
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template.reload
+      expect(template.components.first["config"]["items"]).to eq([])
+    end
+  end
 end

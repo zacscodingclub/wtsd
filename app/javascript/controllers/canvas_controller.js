@@ -261,7 +261,7 @@ export default class extends Controller {
       case "schedule":
         return { start_time: "06:00", end_time: "21:00", interval: 30 }
       case "task_list":
-        return { rows: 8, checkbox_style: "square", title: "", row_height: 24 }
+        return { rows: 8, checkbox_style: "square", title: "", row_height: 24, items: [] }
       case "notes":
         return { line_style: "lined", title: "", row_height: 24 }
       default:
@@ -463,9 +463,16 @@ export default class extends Controller {
     const rows = []
     const title = config.title || ""
     const rowHeight = config.row_height || 24
+    const items = config.items || []
 
     for (let i = 0; i < config.rows; i++) {
-      rows.push(`<div class="flex items-center border-b border-gray-200 px-1" style="height: ${rowHeight}px;"><span data-checkbox class="w-4 h-4 border border-gray-400 mr-2 flex-shrink-0"></span><span class="flex-1"></span></div>`)
+      const itemText = items[i] || ''
+      rows.push(`
+        <div class="flex items-center border-b border-gray-200 px-1" style="height: ${rowHeight}px;">
+          <span data-checkbox class="w-4 h-4 border border-gray-400 mr-2 flex-shrink-0"></span>
+          <span class="flex-1 text-xs truncate">${this.escapeHtml(itemText)}</span>
+        </div>
+      `)
     }
 
     return `<div class="h-full overflow-auto">${title ? `<div class="text-xs font-medium p-1">${title}</div>` : ''}${rows.join('')}</div>`
@@ -486,6 +493,13 @@ export default class extends Controller {
   parseTime(timeStr) {
     const [hours, minutes] = timeStr.split(':').map(Number)
     return hours * 60 + minutes
+  }
+
+  escapeHtml(text) {
+    if (!text) return ''
+    const div = document.createElement('div')
+    div.textContent = text
+    return div.innerHTML
   }
 
   async saveToServer() {
