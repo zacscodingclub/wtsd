@@ -12,10 +12,48 @@ export default class extends Controller {
   connect() {
     this.element.__stimulus_controller = this
     this.selectedComponentId = null
+    this.history = []
+    this.historyIndex = -1
+    this.maxHistory = 50
+
+    this.saveToHistory()
     this.renderComponents()
     this.setupDropZone()
     this.setupDraggableSidebar()
     this.setupKeyboardShortcuts()
+  }
+
+  saveToHistory() {
+    // Remove any redo states
+    this.history = this.history.slice(0, this.historyIndex + 1)
+
+    // Add current state
+    this.history.push(JSON.stringify(this.componentsValue))
+    this.historyIndex = this.history.length - 1
+
+    // Limit history size
+    if (this.history.length > this.maxHistory) {
+      this.history.shift()
+      this.historyIndex--
+    }
+  }
+
+  undo() {
+    if (this.historyIndex > 0) {
+      this.historyIndex--
+      this.componentsValue = JSON.parse(this.history[this.historyIndex])
+      this.renderComponents()
+      this.saveToServer()
+    }
+  }
+
+  redo() {
+    if (this.historyIndex < this.history.length - 1) {
+      this.historyIndex++
+      this.componentsValue = JSON.parse(this.history[this.historyIndex])
+      this.renderComponents()
+      this.saveToServer()
+    }
   }
 
   setupDropZone() {
@@ -40,11 +78,24 @@ export default class extends Controller {
 
   setupKeyboardShortcuts() {
     document.addEventListener("keydown", (event) => {
+      // Delete
       if (event.key === "Delete" || event.key === "Backspace") {
         if (this.selectedComponentId && document.activeElement.tagName !== "INPUT") {
           event.preventDefault()
           this.deleteComponent(this.selectedComponentId)
         }
+      }
+
+      // Undo: Ctrl+Z / Cmd+Z
+      if ((event.ctrlKey || event.metaKey) && event.key === "z" && !event.shiftKey) {
+        event.preventDefault()
+        this.undo()
+      }
+
+      // Redo: Ctrl+Shift+Z / Cmd+Shift+Z
+      if ((event.ctrlKey || event.metaKey) && event.key === "z" && event.shiftKey) {
+        event.preventDefault()
+        this.redo()
       }
     })
   }
@@ -77,6 +128,7 @@ export default class extends Controller {
     }
 
     this.componentsValue = [...this.componentsValue, component]
+    this.saveToHistory()
     this.renderComponents()
     this.saveToServer()
   }
@@ -156,6 +208,7 @@ export default class extends Controller {
 
   deleteComponent(id) {
     this.componentsValue = this.componentsValue.filter(c => c.id !== id)
+    this.saveToHistory()
     this.selectedComponentId = null
     this.renderComponents()
     this.saveToServer()
@@ -314,6 +367,7 @@ export default class extends Controller {
       }
       return c
     })
+    this.saveToHistory()
     this.renderComponents()
     this.selectComponent(id)
     this.saveToServer()
@@ -418,6 +472,7 @@ export default class extends Controller {
       }
       return c
     })
+    this.saveToHistory()
     this.saveToServer()
   }
 
@@ -428,6 +483,7 @@ export default class extends Controller {
       }
       return c
     })
+    this.saveToHistory()
     this.saveToServer()
   }
 
