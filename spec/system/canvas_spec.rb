@@ -533,7 +533,7 @@ RSpec.describe "Canvas", type: :system do
       find("[data-component-id='position-input-test-1']").click
 
       within("#properties-panel") do
-        expect(page).to have_content("Position & Size")
+        expect(page).to have_content("POSITION & SIZE")
         expect(page).to have_field("position_x", with: "10.0")
         expect(page).to have_field("position_y", with: "20.0")
         expect(page).to have_field("size_width", with: "30.0")
