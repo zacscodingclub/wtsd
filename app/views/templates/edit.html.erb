@@ -6,6 +6,7 @@
       <h1 class="font-semibold"><%= @template.name %></h1>
     </div>
     <div class="flex items-center gap-4">
+      <span id="save-status" class="text-gray-400 text-sm" data-controller="save-status">Saved</span>
       <span class="text-gray-400 text-sm"><%= @template.paper_size.upcase %></span>
       <%= link_to "Preview", template_path(@template), class: "bg-green-600 px-3 py-1 rounded hover:bg-green-700", target: "_blank" %>
     </div>

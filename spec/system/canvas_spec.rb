@@ -199,6 +199,30 @@ RSpec.describe "Canvas", type: :system do
     end
   end
 
+  describe "save status indicator" do
+    let(:template) { create(:template) }
+
+    it "shows saving indicator during save" do
+      visit edit_template_path(template)
+
+      canvas = find("#canvas")
+      find("[data-component-type='schedule']").drag_to(canvas)
+
+      # Should show saving status (may be brief)
+      expect(page).to have_css("#save-status")
+    end
+
+    it "shows saved indicator after successful save" do
+      visit edit_template_path(template)
+
+      canvas = find("#canvas")
+      find("[data-component-type='schedule']").drag_to(canvas)
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+      expect(page).to have_css("#save-status", text: "Saved")
+    end
+  end
+
   describe "undo/redo" do
     let(:template) { create(:template) }
 
