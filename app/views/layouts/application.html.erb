@@ -25,8 +25,8 @@
   </head>
 
   <body>
-    <%= render "shared/nav" %>
-    <main class="container mx-auto mt-28 px-5 flex">
+    <%= render "shared/nav" unless content_for?(:skip_nav) %>
+    <main class="<%= 'container mx-auto mt-28 px-5 flex' unless content_for?(:skip_nav) %>">
       <%= yield %>
     </main>
   </body>

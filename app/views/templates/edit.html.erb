@@ -1,14 +1,25 @@
+<% content_for :skip_nav, true %>
+
 <div class="h-screen flex flex-col">
-  <%# Top toolbar %>
-  <header class="bg-gray-800 text-white px-4 py-2 flex justify-between items-center print:hidden">
-    <div class="flex items-center gap-4">
-      <%= link_to "← Back", templates_path, class: "hover:underline" %>
-      <h1 class="font-semibold"><%= @template.name %></h1>
-    </div>
-    <div class="flex items-center gap-4">
-      <span id="save-status" class="text-gray-400 text-sm" data-controller="save-status">Saved</span>
-      <span class="text-gray-400 text-sm"><%= @template.paper_size.upcase %></span>
-      <%= link_to "Preview", template_path(@template), class: "bg-green-600 px-3 py-1 rounded hover:bg-green-700", target: "_blank" %>
+  <%# Top toolbar (merged with nav) %>
+  <header class="bg-gray-800 text-white px-4 py-2 print:hidden">
+    <div class="flex items-center justify-between">
+      <%# Left: Logo/back link %>
+      <div class="flex items-center">
+        <%= link_to "WTSD", templates_path, class: "font-bold text-lg hover:text-gray-300" %>
+      </div>
+
+      <%# Center: Template name %>
+      <div class="flex items-center">
+        <h1 class="font-semibold"><%= @template.name %></h1>
+      </div>
+
+      <%# Right: Status and actions %>
+      <div class="flex items-center gap-4">
+        <span id="save-status" class="text-gray-400 text-sm" data-controller="save-status">Saved</span>
+        <span class="text-gray-400 text-sm"><%= @template.paper_size.upcase %></span>
+        <%= link_to "Preview", template_path(@template), class: "bg-green-600 px-3 py-1 rounded hover:bg-green-700", target: "_blank" %>
+      </div>
     </div>
   </header>
 
