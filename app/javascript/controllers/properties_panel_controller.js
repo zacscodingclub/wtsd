@@ -196,7 +196,5 @@ export default class extends Controller {
     }
 
     canvasController.updateComponent(this.currentComponent.id, { position: pos, size: size })
-    this.currentComponent.position = pos
-    this.currentComponent.size = size
   }
 }
