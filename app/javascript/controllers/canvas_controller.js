@@ -488,20 +488,57 @@ export default class extends Controller {
   }
 
   async saveToServer() {
-    const response = await fetch(`/templates/${this.templateIdValue}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRF-Token": document.querySelector("[name='csrf-token']").content
-      },
-      body: JSON.stringify({
-        template: { components: JSON.stringify(this.componentsValue) }
-      })
-    })
+    this.showSaving()
 
-    if (!response.ok) {
-      console.error("Failed to save template")
+    try {
+      const response = await fetch(`/templates/${this.templateIdValue}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": document.querySelector("[name='csrf-token']").content
+        },
+        body: JSON.stringify({
+          template: { components: JSON.stringify(this.componentsValue) }
+        })
+      })
+
+      if (response.ok) {
+        this.showSaved()
+      } else {
+        this.showError()
+      }
+    } catch (error) {
+      console.error("Failed to save:", error)
+      this.showError()
     }
+  }
+
+  showSaving() {
+    this.updateStatus("Saving...", "text-gray-500")
+  }
+
+  showSaved() {
+    this.updateStatus("Saved", "text-green-600")
+    setTimeout(() => this.updateStatus("", ""), 2000)
+  }
+
+  showError() {
+    this.updateStatus("Save failed", "text-red-600")
+  }
+
+  updateStatus(text, className) {
+    let status = document.getElementById("save-status")
+    if (!status) {
+      status = document.createElement("span")
+      status.id = "save-status"
+      status.className = "text-sm ml-4"
+      const header = document.querySelector("header h1")
+      if (header && header.parentNode) {
+        header.parentNode.appendChild(status)
+      }
+    }
+    status.textContent = text
+    status.className = `text-sm ml-4 ${className}`
   }
 
   showGuide(type, position) {
