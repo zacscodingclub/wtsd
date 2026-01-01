@@ -177,20 +177,146 @@ export default class extends Controller {
     const component = this.componentsValue.find(c => c.id === this.selectedComponentId)
     if (!component) return
 
+    let configHtml = this.getConfigHtml(component)
+
     panel.innerHTML = `
       <h2 class="font-semibold mb-4">Properties</h2>
       <div class="space-y-4">
         <div>
-          <span class="text-sm font-medium">Type:</span>
-          <span class="text-sm ml-2">${component.type}</span>
+          <span class="text-sm font-medium text-gray-600">Type:</span>
+          <span class="text-sm ml-2 capitalize">${component.type.replace("_", " ")}</span>
         </div>
+        ${configHtml}
+        <hr class="my-4">
         <button
-          onclick="document.querySelector('[data-controller=canvas]').__stimulus_controller.deleteComponent('${component.id}')"
+          data-action="click->canvas#deleteSelected"
           class="w-full bg-red-600 text-white px-3 py-2 rounded hover:bg-red-700 text-sm">
           Delete Component
         </button>
       </div>
     `
+
+    this.setupPropertyListeners()
+  }
+
+  getConfigHtml(component) {
+    switch (component.type) {
+      case "schedule":
+        return this.getScheduleConfigHtml(component)
+      case "task_list":
+        return this.getTaskListConfigHtml(component)
+      case "notes":
+        return this.getNotesConfigHtml(component)
+      default:
+        return ""
+    }
+  }
+
+  getScheduleConfigHtml(component) {
+    const config = component.config || {}
+    return `
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Start Time</label>
+        <input type="time" value="${config.start_time || '06:00'}"
+               data-config-key="start_time"
+               class="w-full border rounded px-2 py-1 text-sm">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">End Time</label>
+        <input type="time" value="${config.end_time || '21:00'}"
+               data-config-key="end_time"
+               class="w-full border rounded px-2 py-1 text-sm">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Interval</label>
+        <select data-config-key="interval" class="w-full border rounded px-2 py-1 text-sm">
+          <option value="15" ${config.interval == 15 ? 'selected' : ''}>15 minutes</option>
+          <option value="30" ${config.interval == 30 ? 'selected' : ''}>30 minutes</option>
+          <option value="60" ${config.interval == 60 ? 'selected' : ''}>1 hour</option>
+        </select>
+      </div>
+    `
+  }
+
+  getTaskListConfigHtml(component) {
+    const config = component.config || {}
+    return `
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Title</label>
+        <input type="text" value="${config.title || ''}" placeholder="Tasks"
+               data-config-key="title"
+               class="w-full border rounded px-2 py-1 text-sm">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Number of Rows</label>
+        <input type="number" value="${config.rows || 8}" min="1" max="30"
+               data-config-key="rows"
+               class="w-full border rounded px-2 py-1 text-sm">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Checkbox Style</label>
+        <select data-config-key="checkbox_style" class="w-full border rounded px-2 py-1 text-sm">
+          <option value="square" ${config.checkbox_style === 'square' ? 'selected' : ''}>Square</option>
+          <option value="circle" ${config.checkbox_style === 'circle' ? 'selected' : ''}>Circle</option>
+        </select>
+      </div>
+    `
+  }
+
+  getNotesConfigHtml(component) {
+    const config = component.config || {}
+    return `
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Title</label>
+        <input type="text" value="${config.title || ''}" placeholder="Notes"
+               data-config-key="title"
+               class="w-full border rounded px-2 py-1 text-sm">
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-gray-600 mb-1">Line Style</label>
+        <select data-config-key="line_style" class="w-full border rounded px-2 py-1 text-sm">
+          <option value="lined" ${config.line_style === 'lined' ? 'selected' : ''}>Lined</option>
+          <option value="dotted" ${config.line_style === 'dotted' ? 'selected' : ''}>Dotted</option>
+          <option value="grid" ${config.line_style === 'grid' ? 'selected' : ''}>Grid</option>
+          <option value="blank" ${config.line_style === 'blank' ? 'selected' : ''}>Blank</option>
+        </select>
+      </div>
+    `
+  }
+
+  setupPropertyListeners() {
+    const panel = document.getElementById("properties-panel")
+    panel.querySelectorAll("[data-config-key]").forEach(input => {
+      input.addEventListener("change", (event) => {
+        const key = event.target.dataset.configKey
+        let value = event.target.value
+
+        // Convert numeric values
+        if (event.target.type === "number") {
+          value = parseInt(value)
+        }
+        if (key === "interval") {
+          value = parseInt(value)
+        }
+
+        this.updateComponentConfig(this.selectedComponentId, key, value)
+      })
+    })
+  }
+
+  updateComponentConfig(id, key, value) {
+    this.componentsValue = this.componentsValue.map(c => {
+      if (c.id === id) {
+        return {
+          ...c,
+          config: { ...c.config, [key]: value }
+        }
+      }
+      return c
+    })
+    this.renderComponents()
+    this.selectComponent(id)
+    this.saveToServer()
   }
 
   deleteSelected() {
