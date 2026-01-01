@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["dialog", "backdrop"]
+  static targets = ["dialog", "backdrop", "wrapper"]
 
   connect() {
     this.boundKeydown = this.handleKeydown.bind(this)
@@ -12,7 +12,7 @@ export default class extends Controller {
   }
 
   open() {
-    this.element.classList.remove("hidden")
+    this.modalContainer.classList.remove("hidden")
     document.addEventListener("keydown", this.boundKeydown)
 
     // Focus first focusable element in the dialog
@@ -27,7 +27,7 @@ export default class extends Controller {
   }
 
   close() {
-    this.element.classList.add("hidden")
+    this.modalContainer.classList.add("hidden")
     document.removeEventListener("keydown", this.boundKeydown)
   }
 
@@ -43,5 +43,11 @@ export default class extends Controller {
       event.preventDefault()
       this.close()
     }
+  }
+
+  // Use wrapper target if available, otherwise fall back to this.element
+  // This allows the controller to wrap triggers and modal together
+  get modalContainer() {
+    return this.hasWrapperTarget ? this.wrapperTarget : this.element
   }
 }

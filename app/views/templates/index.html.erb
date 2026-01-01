@@ -1,26 +1,226 @@
-<div class="container mx-auto px-4 py-8">
+<%# Page wrapper with both controllers - modal uses wrapper target for show/hide %>
+<div data-controller="modal view-toggle" class="container mx-auto px-4 py-8">
+  <%# Header %>
   <div class="flex justify-between items-center mb-8">
-    <h1 class="text-3xl font-bold">My Templates</h1>
-    <%= link_to "New Template", new_template_path, class: "bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700" %>
+    <div class="flex items-center gap-3">
+      <h1 class="text-3xl font-bold">My Templates</h1>
+      <span class="bg-gray-200 text-gray-700 text-sm font-medium px-2.5 py-0.5 rounded-full">
+        <%= @templates.count %>
+      </span>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <%# View toggle - only show if templates exist %>
+      <% if @templates.any? %>
+        <div class="flex items-center gap-1 border rounded-lg p-1">
+          <button type="button"
+                  data-view-toggle-target="gridButton"
+                  data-action="click->view-toggle#showGrid"
+                  aria-label="Grid view"
+                  aria-pressed="true"
+                  class="p-2 rounded text-blue-600 hover:bg-gray-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+          </button>
+          <button type="button"
+                  data-view-toggle-target="listButton"
+                  data-action="click->view-toggle#showList"
+                  aria-label="List view"
+                  aria-pressed="false"
+                  class="p-2 rounded text-gray-400 hover:bg-gray-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
+      <% end %>
+
+      <%# New Template button - triggers modal %>
+      <button type="button"
+              data-action="click->modal#open"
+              class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">
+        New Template
+      </button>
+    </div>
   </div>
 
   <% if @templates.empty? %>
-    <p class="text-gray-500">No templates yet. Create your first one!</p>
+    <%# Empty State %>
+    <div class="text-center py-16">
+      <div class="mx-auto w-24 h-24 text-gray-300 mb-6">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </div>
+      <h2 class="text-xl font-semibold text-gray-700 mb-2">No templates yet</h2>
+      <p class="text-gray-500 mb-6">Create your first planner template to get started.</p>
+      <button type="button"
+              data-action="click->modal#open"
+              class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded text-lg">
+        Create your first template
+      </button>
+    </div>
   <% else %>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <%# Grid View %>
+    <div data-view-toggle-target="gridView" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       <% @templates.each do |template| %>
-        <div class="border rounded-lg p-4 hover:shadow-lg transition-shadow">
-          <h2 class="text-xl font-semibold"><%= template.name %></h2>
-          <p class="text-gray-500 text-sm"><%= template.paper_size.upcase %></p>
-          <div class="mt-4 flex gap-2">
-            <%= link_to "Edit", edit_template_path(template), class: "text-blue-600 hover:underline" %>
-            <%= link_to "Print", template_path(template), class: "text-green-600 hover:underline" %>
-            <%= button_to "Delete", template_path(template), method: :delete,
-                data: { turbo_confirm: "Delete this template?" },
-                class: "text-red-600 hover:underline" %>
+        <div class="bg-white border rounded-lg hover:shadow-lg transition-shadow overflow-hidden">
+          <%# Thumbnail area with paper aspect ratio %>
+          <div class="bg-gray-100 p-4">
+            <div class="bg-white border border-gray-200 mx-auto relative"
+                 style="aspect-ratio: <%= template.letter? ? '8.5 / 11' : '210 / 297' %>; max-height: 200px;">
+              <%# Render component placeholders %>
+              <% template.components.each do |component| %>
+                <%
+                  color_class = case component["type"]
+                                when "schedule" then "bg-blue-200"
+                                when "task_list" then "bg-green-200"
+                                when "notes" then "bg-yellow-200"
+                                else "bg-gray-200"
+                                end
+                  pos = component["position"] || {}
+                  size = component["size"] || {}
+                %>
+                <div class="absolute <%= color_class %> rounded-sm"
+                     style="left: <%= pos["x"] || 0 %>%; top: <%= pos["y"] || 0 %>%; width: <%= size["width"] || 20 %>%; height: <%= size["height"] || 20 %>%;">
+                </div>
+              <% end %>
+              <% if template.components.empty? %>
+                <div class="absolute inset-0 flex items-center justify-center text-gray-400 text-sm">
+                  Empty
+                </div>
+              <% end %>
+            </div>
+          </div>
+
+          <%# Card content %>
+          <div class="p-4">
+            <h2 class="text-lg font-semibold text-gray-900 truncate"><%= template.name %></h2>
+            <span class="inline-block mt-1 text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
+              <%= template.paper_size.upcase %>
+            </span>
+
+            <div class="mt-4 flex gap-2">
+              <%= link_to edit_template_path(template), class: "flex-1 text-center px-4 py-2 rounded border border-gray-300 hover:bg-gray-100 text-gray-700" do %>
+                Edit
+              <% end %>
+              <%= link_to template_path(template), class: "flex-1 text-center bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded" do %>
+                Print
+              <% end %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <%# List View %>
+    <div data-view-toggle-target="listView" class="hidden space-y-3">
+      <% @templates.each do |template| %>
+        <div class="bg-white border rounded-lg hover:shadow-lg transition-shadow p-4 flex items-center gap-4">
+          <%# Mini thumbnail %>
+          <div class="flex-shrink-0 w-16 h-20 bg-gray-100 rounded border border-gray-200 relative overflow-hidden">
+            <% template.components.each do |component| %>
+              <%
+                color_class = case component["type"]
+                              when "schedule" then "bg-blue-200"
+                              when "task_list" then "bg-green-200"
+                              when "notes" then "bg-yellow-200"
+                              else "bg-gray-200"
+                              end
+                pos = component["position"] || {}
+                size = component["size"] || {}
+              %>
+              <div class="absolute <%= color_class %>"
+                   style="left: <%= pos["x"] || 0 %>%; top: <%= pos["y"] || 0 %>%; width: <%= size["width"] || 20 %>%; height: <%= size["height"] || 20 %>%;">
+              </div>
+            <% end %>
+          </div>
+
+          <%# Template info %>
+          <div class="flex-1 min-w-0">
+            <h2 class="text-lg font-semibold text-gray-900 truncate"><%= template.name %></h2>
+            <div class="flex items-center gap-3 text-sm text-gray-500 mt-1">
+              <span class="bg-gray-100 px-2 py-0.5 rounded text-xs font-medium">
+                <%= template.paper_size.upcase %>
+              </span>
+              <span><%= pluralize(template.components.count, "component") %></span>
+              <span>Last edited <%= time_ago_in_words(template.updated_at) %> ago</span>
+            </div>
+          </div>
+
+          <%# Actions %>
+          <div class="flex-shrink-0 flex gap-2">
+            <%= link_to edit_template_path(template), class: "px-4 py-2 rounded border border-gray-300 hover:bg-gray-100 text-gray-700" do %>
+              Edit
+            <% end %>
+            <%= link_to template_path(template), class: "bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded" do %>
+              Print
+            <% end %>
           </div>
         </div>
       <% end %>
     </div>
   <% end %>
+
+  <%# New Template Modal - wrapper target allows hiding just the modal, not the whole page %>
+  <div data-modal-target="wrapper" class="hidden">
+    <%# Backdrop %>
+    <div data-modal-target="backdrop"
+         data-action="click->modal#backdropClick"
+         class="fixed inset-0 bg-black bg-opacity-50 z-40">
+    </div>
+
+    <%# Dialog %>
+    <div data-modal-target="dialog"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+      <div class="bg-white rounded-lg shadow-xl w-full max-w-md pointer-events-auto">
+        <div class="px-6 py-4 border-b border-gray-200">
+          <h2 class="text-xl font-semibold text-gray-900">New Template</h2>
+        </div>
+
+        <%= form_with url: templates_path, method: :post, class: "p-6 space-y-4", data: { turbo: true } do |f| %>
+          <%# Template name input %>
+          <div>
+            <%= f.label :name, "Template Name", for: "template_name", class: "block text-sm font-medium text-gray-700 mb-1" %>
+            <%= f.text_field :name,
+                             id: "template_name",
+                             required: true,
+                             class: "block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500",
+                             placeholder: "My Planner" %>
+          </div>
+
+          <%# Paper size selector %>
+          <% paper_size_labels = { "letter" => "Letter (8.5\" x 11\")", "a4" => "A4 (210mm x 297mm)" } %>
+          <div>
+            <%= f.label :paper_size, "Paper Size", class: "block text-sm font-medium text-gray-700 mb-2" %>
+            <div class="flex gap-4">
+              <% ::Template.paper_sizes.keys.each_with_index do |key, index| %>
+                <label class="inline-flex items-center cursor-pointer">
+                  <%= f.radio_button :paper_size,
+                                     key,
+                                     checked: index == 0,
+                                     class: "h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500" %>
+                  <span class="ml-2 text-gray-700"><%= paper_size_labels[key] || key.upcase %></span>
+                </label>
+              <% end %>
+            </div>
+          </div>
+
+          <%# Buttons %>
+          <div class="flex justify-end gap-3 pt-4">
+            <button type="button"
+                    data-action="click->modal#close"
+                    class="px-4 py-2 rounded border border-gray-300 hover:bg-gray-100 text-gray-700">
+              Cancel
+            </button>
+            <button type="submit"
+                    class="px-4 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white">
+              Create
+            </button>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
 </div>
