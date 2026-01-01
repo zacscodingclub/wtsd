@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { escapeHtml } from "../utils/html_escape"
+import { escapeHtml } from "utils/html_escape"
 
 export default class extends Controller {
   static targets = ["content"]
