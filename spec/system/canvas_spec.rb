@@ -199,6 +199,49 @@ RSpec.describe "Canvas", type: :system do
     end
   end
 
+  describe "properties panel" do
+    let(:template_with_schedule) do
+      create(:template, components: [
+        {
+          "id" => "props-schedule-1",
+          "type" => "schedule",
+          "position" => { "x" => 10, "y" => 10 },
+          "size" => { "width" => 30, "height" => 50 },
+          "config" => { "start_time" => "09:00", "end_time" => "17:00", "interval" => 60 }
+        }
+      ])
+    end
+
+    it "shows component properties when selected" do
+      visit edit_template_path(template_with_schedule)
+
+      find("[data-component-id='props-schedule-1']").click
+
+      within("#properties-panel") do
+        expect(page).to have_field("start_time", with: "09:00")
+        expect(page).to have_field("end_time", with: "17:00")
+      end
+    end
+
+    it "updates component when property is changed" do
+      visit edit_template_path(template_with_schedule)
+
+      find("[data-component-id='props-schedule-1']").click
+
+      within("#properties-panel") do
+        fill_in "start_time", with: "08:00"
+      end
+
+      # Trigger blur to save
+      find("#canvas").click
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_schedule.reload
+      expect(template_with_schedule.components.first["config"]["start_time"]).to eq("08:00")
+    end
+  end
+
   describe "selecting and deleting components" do
     let(:template_with_component) do
       create(:template, components: [

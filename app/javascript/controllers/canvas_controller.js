@@ -29,6 +29,20 @@ export default class extends Controller {
   selectComponent(id) {
     this.selectedComponentId = id
     this.updateSelectionVisuals()
+
+    const component = this.componentsValue.find(c => c.id === id)
+    window.dispatchEvent(new CustomEvent("canvas:componentSelected", { detail: { component } }))
+  }
+
+  updateComponentConfig(id, config) {
+    this.componentsValue = this.componentsValue.map(c => {
+      if (c.id === id) {
+        return { ...c, config: { ...c.config, ...config } }
+      }
+      return c
+    })
+    this.renderComponents()
+    this.saveToServer()
   }
 
   updateSelectionVisuals() {
