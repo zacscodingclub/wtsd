@@ -55,4 +55,44 @@ RSpec.describe "Canvas", type: :system do
       expect(template.components.first["type"]).to eq("notes")
     end
   end
+
+  describe "moving components on canvas" do
+    let(:template_with_component) do
+      create(:template, components: [
+        {
+          "id" => "test-component-1",
+          "type" => "schedule",
+          "position" => { "x" => 10, "y" => 10 },
+          "size" => { "width" => 30, "height" => 20 },
+          "config" => { "start_time" => "06:00", "end_time" => "21:00", "interval" => 30 }
+        }
+      ])
+    end
+
+    it "updates component position when dragged" do
+      visit edit_template_path(template_with_component)
+
+      component = find("[data-component-id='test-component-1']")
+      original_left = component.style("left")
+
+      # Drag component to the right using Selenium actions
+      page.driver.browser.action
+        .click_and_hold(component.native)
+        .move_by(100, 0)
+        .release
+        .perform
+
+      # Wait for save
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      # Position should have changed
+      new_left = find("[data-component-id='test-component-1']").style("left")
+      expect(new_left).not_to eq(original_left)
+
+      # Database should be updated
+      template_with_component.reload
+      new_x = template_with_component.components.first["position"]["x"]
+      expect(new_x).to be > 10
+    end
+  end
 end
