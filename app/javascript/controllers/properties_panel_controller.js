@@ -46,6 +46,17 @@ export default class extends Controller {
     `
   }
 
+  rowHeightField(config) {
+    return `
+      <div>
+        <label class="block text-sm text-gray-600 mb-1">Row Height (px)</label>
+        <input type="number" name="row_height" value="${config.row_height || 24}" min="16" max="48" step="2"
+               class="w-full border rounded px-2 py-1 text-sm"
+               data-action="change->properties-panel#updateConfig">
+      </div>
+    `
+  }
+
   scheduleFields(config) {
     return `
       <div class="space-y-3">
@@ -89,12 +100,7 @@ export default class extends Controller {
                  class="w-full border rounded px-2 py-1 text-sm"
                  data-action="change->properties-panel#updateConfig">
         </div>
-        <div>
-          <label class="block text-sm text-gray-600 mb-1">Row Height (px)</label>
-          <input type="number" name="row_height" value="${config.row_height || 24}" min="16" max="48" step="2"
-                 class="w-full border rounded px-2 py-1 text-sm"
-                 data-action="change->properties-panel#updateConfig">
-        </div>
+        ${this.rowHeightField(config)}
       </div>
     `
   }
@@ -117,12 +123,7 @@ export default class extends Controller {
             <option value="grid" ${config.line_style === 'grid' ? 'selected' : ''}>Grid</option>
           </select>
         </div>
-        <div>
-          <label class="block text-sm text-gray-600 mb-1">Row Height (px)</label>
-          <input type="number" name="row_height" value="${config.row_height || 24}" min="16" max="48" step="2"
-                 class="w-full border rounded px-2 py-1 text-sm"
-                 data-action="change->properties-panel#updateConfig">
-        </div>
+        ${this.rowHeightField(config)}
       </div>
     `
   }
