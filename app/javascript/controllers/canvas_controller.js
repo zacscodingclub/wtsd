@@ -391,6 +391,8 @@ export default class extends Controller {
       }
       return c
     })
+    this.renderComponents()
+    this.selectComponent(id)
     this.saveToServer()
   }
 

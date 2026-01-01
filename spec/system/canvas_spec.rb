@@ -513,4 +513,180 @@ RSpec.describe "Canvas", type: :system do
       expect(page).not_to have_css("[data-component-id='keyboard-test-1'].ring-2")
     end
   end
+
+  describe "position and size coordinate inputs" do
+    let(:template_with_component) do
+      create(:template, components: [
+        {
+          "id" => "position-input-test-1",
+          "type" => "schedule",
+          "position" => { "x" => 10, "y" => 20 },
+          "size" => { "width" => 30, "height" => 25 },
+          "config" => { "start_time" => "06:00", "end_time" => "21:00", "interval" => 30 }
+        }
+      ])
+    end
+
+    it "shows position and size inputs in properties panel when component selected" do
+      visit edit_template_path(template_with_component)
+
+      find("[data-component-id='position-input-test-1']").click
+
+      within("#properties-panel") do
+        expect(page).to have_content("Position & Size")
+        expect(page).to have_field("position_x", with: "10.0")
+        expect(page).to have_field("position_y", with: "20.0")
+        expect(page).to have_field("size_width", with: "30.0")
+        expect(page).to have_field("size_height", with: "25.0")
+      end
+    end
+
+    it "updates component position when X input is changed" do
+      visit edit_template_path(template_with_component)
+
+      find("[data-component-id='position-input-test-1']").click
+
+      within("#properties-panel") do
+        fill_in "position_x", with: "25"
+      end
+
+      # Trigger change event by clicking elsewhere
+      find("#canvas").click
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_component.reload
+      # Should snap to grid (25 is already on 5% grid)
+      expect(template_with_component.components.first["position"]["x"]).to eq(25)
+    end
+
+    it "updates component position when Y input is changed" do
+      visit edit_template_path(template_with_component)
+
+      find("[data-component-id='position-input-test-1']").click
+
+      within("#properties-panel") do
+        fill_in "position_y", with: "35"
+      end
+
+      find("#canvas").click
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_component.reload
+      expect(template_with_component.components.first["position"]["y"]).to eq(35)
+    end
+
+    it "updates component size when width input is changed" do
+      visit edit_template_path(template_with_component)
+
+      find("[data-component-id='position-input-test-1']").click
+
+      within("#properties-panel") do
+        fill_in "size_width", with: "40"
+      end
+
+      find("#canvas").click
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_component.reload
+      expect(template_with_component.components.first["size"]["width"]).to eq(40)
+    end
+
+    it "updates component size when height input is changed" do
+      visit edit_template_path(template_with_component)
+
+      find("[data-component-id='position-input-test-1']").click
+
+      within("#properties-panel") do
+        fill_in "size_height", with: "35"
+      end
+
+      find("#canvas").click
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_component.reload
+      expect(template_with_component.components.first["size"]["height"]).to eq(35)
+    end
+
+    it "respects minimum size of 5%" do
+      visit edit_template_path(template_with_component)
+
+      find("[data-component-id='position-input-test-1']").click
+
+      within("#properties-panel") do
+        fill_in "size_width", with: "3"
+      end
+
+      find("#canvas").click
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_component.reload
+      # Should be clamped to minimum 5
+      expect(template_with_component.components.first["size"]["width"]).to eq(5)
+    end
+
+    it "respects maximum position bounds" do
+      visit edit_template_path(template_with_component)
+
+      find("[data-component-id='position-input-test-1']").click
+
+      within("#properties-panel") do
+        # Component is 30% wide, so max X should be 70%
+        fill_in "position_x", with: "90"
+      end
+
+      find("#canvas").click
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_component.reload
+      # Should be clamped so component stays within canvas
+      expect(template_with_component.components.first["position"]["x"]).to be <= 70
+    end
+
+    it "applies grid snapping to position values" do
+      visit edit_template_path(template_with_component)
+
+      find("[data-component-id='position-input-test-1']").click
+
+      within("#properties-panel") do
+        fill_in "position_x", with: "23"
+      end
+
+      find("#canvas").click
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template_with_component.reload
+      # Should snap to nearest 5% (25 or 20)
+      expect(template_with_component.components.first["position"]["x"] % 5).to eq(0)
+    end
+
+    it "moves component visually when position is changed" do
+      visit edit_template_path(template_with_component)
+
+      component = find("[data-component-id='position-input-test-1']")
+      # Get original position as percentage from inline style
+      original_left = page.evaluate_script("document.querySelector('[data-component-id=\"position-input-test-1\"]').style.left")
+
+      component.click
+
+      within("#properties-panel") do
+        fill_in "position_x", with: "50"
+      end
+
+      find("#canvas").click
+
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      # Component should have moved visually - check the inline style
+      new_left = page.evaluate_script("document.querySelector('[data-component-id=\"position-input-test-1\"]').style.left")
+      expect(new_left).not_to eq(original_left)
+      expect(new_left).to eq("50%")
+    end
+  end
 end

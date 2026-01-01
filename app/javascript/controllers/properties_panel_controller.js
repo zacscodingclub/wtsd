@@ -42,6 +42,7 @@ export default class extends Controller {
     this.contentTarget.innerHTML = `
       <h3 class="font-medium mb-3 capitalize">${component.type.replace('_', ' ')}</h3>
       ${fieldsHtml}
+      ${this.positionFields(component)}
     `
   }
 
@@ -114,6 +115,43 @@ export default class extends Controller {
     `
   }
 
+  positionFields(component) {
+    const pos = component.position || { x: 0, y: 0 }
+    const size = component.size || { width: 30, height: 20 }
+
+    return `
+      <div class="border-t pt-3 mt-3">
+        <h4 class="text-xs font-medium text-gray-500 uppercase mb-2">Position & Size</h4>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">X (%)</label>
+            <input type="number" name="position_x" value="${pos.x.toFixed(1)}" min="0" max="100" step="1"
+                   class="w-full border rounded px-2 py-1 text-sm"
+                   data-action="change->properties-panel#updatePosition">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Y (%)</label>
+            <input type="number" name="position_y" value="${pos.y.toFixed(1)}" min="0" max="100" step="1"
+                   class="w-full border rounded px-2 py-1 text-sm"
+                   data-action="change->properties-panel#updatePosition">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Width (%)</label>
+            <input type="number" name="size_width" value="${size.width.toFixed(1)}" min="5" max="100" step="1"
+                   class="w-full border rounded px-2 py-1 text-sm"
+                   data-action="change->properties-panel#updatePosition">
+          </div>
+          <div>
+            <label class="block text-xs text-gray-600 mb-1">Height (%)</label>
+            <input type="number" name="size_height" value="${size.height.toFixed(1)}" min="5" max="100" step="1"
+                   class="w-full border rounded px-2 py-1 text-sm"
+                   data-action="change->properties-panel#updatePosition">
+          </div>
+        </div>
+      </div>
+    `
+  }
+
   updateConfig(event) {
     if (!this.currentComponent) return
 
@@ -128,5 +166,37 @@ export default class extends Controller {
     const canvasController = this.application.getControllerForElementAndIdentifier(canvas, "canvas")
 
     canvasController.updateComponentConfig(this.currentComponent.id, { [field]: value })
+  }
+
+  updatePosition(event) {
+    if (!this.currentComponent) return
+
+    const field = event.target.name
+    const value = parseFloat(event.target.value)
+
+    const canvas = document.querySelector("[data-controller='canvas']")
+    const canvasController = this.application.getControllerForElementAndIdentifier(canvas, "canvas")
+
+    const pos = { ...this.currentComponent.position }
+    const size = { ...this.currentComponent.size }
+
+    switch (field) {
+      case "position_x":
+        pos.x = Math.max(0, Math.min(100 - size.width, value))
+        break
+      case "position_y":
+        pos.y = Math.max(0, Math.min(100 - size.height, value))
+        break
+      case "size_width":
+        size.width = Math.max(5, Math.min(100 - pos.x, value))
+        break
+      case "size_height":
+        size.height = Math.max(5, Math.min(100 - pos.y, value))
+        break
+    }
+
+    canvasController.updateComponent(this.currentComponent.id, { position: pos, size: size })
+    this.currentComponent.position = pos
+    this.currentComponent.size = size
   }
 }
