@@ -234,13 +234,70 @@ export default class extends Controller {
     el.style.top = `${component.position.y}%`
     el.style.width = `${component.size.width}%`
     el.style.height = `${component.size.height}%`
-    el.innerHTML = `<span class="text-xs p-1 font-medium">${component.type}</span>`
+
+    el.innerHTML = this.renderComponentContent(component)
 
     el.addEventListener("click", () => {
       this.selectComponent(component.id)
     })
 
     this.element.appendChild(el)
+  }
+
+  renderComponentContent(component) {
+    switch (component.type) {
+      case "schedule":
+        return this.renderSchedule(component.config)
+      case "task_list":
+        return this.renderTaskList(component.config)
+      case "notes":
+        return this.renderNotes(component.config)
+      default:
+        return `<span class="text-xs p-1 font-medium">${component.type}</span>`
+    }
+  }
+
+  renderSchedule(config) {
+    const slots = []
+    const start = this.parseTime(config.start_time)
+    const end = this.parseTime(config.end_time)
+    const interval = config.interval || 30
+
+    for (let minutes = start; minutes < end; minutes += interval) {
+      const hours = Math.floor(minutes / 60)
+      const mins = minutes % 60
+      const timeStr = `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`
+      slots.push(`<div class="flex border-b border-gray-200 text-xs p-1"><span class="w-12">${timeStr}</span><span class="flex-1"></span></div>`)
+    }
+
+    return `<div class="h-full overflow-auto">${slots.join('')}</div>`
+  }
+
+  renderTaskList(config) {
+    const rows = []
+    const title = config.title || ""
+
+    for (let i = 0; i < config.rows; i++) {
+      rows.push(`<div class="flex items-center border-b border-gray-200 p-1"><span data-checkbox class="w-4 h-4 border border-gray-400 mr-2"></span><span class="flex-1"></span></div>`)
+    }
+
+    return `<div class="h-full overflow-auto">${title ? `<div class="text-xs font-medium p-1">${title}</div>` : ''}${rows.join('')}</div>`
+  }
+
+  renderNotes(config) {
+    const title = config.title || ""
+    const lines = []
+
+    for (let i = 0; i < 10; i++) {
+      lines.push(`<div data-line class="border-b border-gray-200 h-6"></div>`)
+    }
+
+    return `<div class="h-full overflow-auto">${title ? `<div class="text-xs font-medium p-1">${title}</div>` : ''}${lines.join('')}</div>`
+  }
+
+  parseTime(timeStr) {
+    const [hours, minutes] = timeStr.split(':').map(Number)
+    return hours * 60 + minutes
   }
 
   async saveToServer() {

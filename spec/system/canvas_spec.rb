@@ -142,6 +142,63 @@ RSpec.describe "Canvas", type: :system do
     end
   end
 
+  describe "component type rendering" do
+    it "renders schedule component with time slots" do
+      template = create(:template, components: [
+        {
+          "id" => "schedule-render-1",
+          "type" => "schedule",
+          "position" => { "x" => 10, "y" => 10 },
+          "size" => { "width" => 30, "height" => 50 },
+          "config" => { "start_time" => "09:00", "end_time" => "12:00", "interval" => 60 }
+        }
+      ])
+
+      visit edit_template_path(template)
+
+      component = find("[data-component-id='schedule-render-1']")
+      expect(component).to have_content("09:00")
+      expect(component).to have_content("10:00")
+      expect(component).to have_content("11:00")
+    end
+
+    it "renders task_list component with checkboxes" do
+      template = create(:template, components: [
+        {
+          "id" => "tasklist-render-1",
+          "type" => "task_list",
+          "position" => { "x" => 10, "y" => 10 },
+          "size" => { "width" => 30, "height" => 40 },
+          "config" => { "rows" => 3, "checkbox_style" => "square", "title" => "Tasks" }
+        }
+      ])
+
+      visit edit_template_path(template)
+
+      component = find("[data-component-id='tasklist-render-1']")
+      expect(component).to have_content("Tasks")
+      expect(component).to have_css("[data-checkbox]", count: 3)
+    end
+
+    it "renders notes component with lines" do
+      template = create(:template, components: [
+        {
+          "id" => "notes-render-1",
+          "type" => "notes",
+          "position" => { "x" => 10, "y" => 10 },
+          "size" => { "width" => 30, "height" => 40 },
+          "config" => { "line_style" => "lined", "title" => "Notes" }
+        }
+      ])
+
+      visit edit_template_path(template)
+
+      component = find("[data-component-id='notes-render-1']")
+      expect(component).to have_content("Notes")
+      expect(component).to have_css("[data-line]", minimum: 1)
+    end
+  end
+
   describe "selecting and deleting components" do
     let(:template_with_component) do
       create(:template, components: [
