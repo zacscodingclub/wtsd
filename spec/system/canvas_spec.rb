@@ -141,4 +141,47 @@ RSpec.describe "Canvas", type: :system do
       expect(new_width_value).to be > 30
     end
   end
+
+  describe "selecting and deleting components" do
+    let(:template_with_component) do
+      create(:template, components: [
+        {
+          "id" => "delete-test-1",
+          "type" => "schedule",
+          "position" => { "x" => 10, "y" => 10 },
+          "size" => { "width" => 30, "height" => 20 },
+          "config" => { "start_time" => "06:00", "end_time" => "21:00", "interval" => 30 }
+        }
+      ])
+    end
+
+    it "selects component when clicked" do
+      visit edit_template_path(template_with_component)
+
+      component = find("[data-component-id='delete-test-1']")
+      component.click
+
+      expect(page).to have_css("[data-component-id='delete-test-1'].ring-2")
+    end
+
+    it "deletes selected component when delete key pressed" do
+      visit edit_template_path(template_with_component)
+
+      component = find("[data-component-id='delete-test-1']")
+      component.click
+
+      # Press delete key
+      page.driver.browser.action.send_keys(:delete).perform
+
+      # Component should be removed from canvas
+      expect(page).not_to have_css("[data-component-id='delete-test-1']")
+
+      # Wait for save
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      # Database should be updated
+      template_with_component.reload
+      expect(template_with_component.components).to be_empty
+    end
+  end
 end

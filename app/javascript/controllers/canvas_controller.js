@@ -9,9 +9,43 @@ export default class extends Controller {
   }
 
   connect() {
+    this.selectedComponentId = null
     this.renderComponents()
     this.setupDropZone()
     this.setupDraggableSidebar()
+    this.setupKeyboardListener()
+  }
+
+  setupKeyboardListener() {
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Delete" || event.key === "Backspace") {
+        if (this.selectedComponentId) {
+          this.deleteComponent(this.selectedComponentId)
+        }
+      }
+    })
+  }
+
+  selectComponent(id) {
+    this.selectedComponentId = id
+    this.updateSelectionVisuals()
+  }
+
+  updateSelectionVisuals() {
+    this.element.querySelectorAll("[data-component-id]").forEach(el => {
+      if (el.dataset.componentId === this.selectedComponentId) {
+        el.classList.add("ring-2", "ring-blue-600")
+      } else {
+        el.classList.remove("ring-2", "ring-blue-600")
+      }
+    })
+  }
+
+  deleteComponent(id) {
+    this.componentsValue = this.componentsValue.filter(c => c.id !== id)
+    this.selectedComponentId = null
+    this.renderComponents()
+    this.saveToServer()
   }
 
   setupDropZone() {
@@ -201,6 +235,10 @@ export default class extends Controller {
     el.style.width = `${component.size.width}%`
     el.style.height = `${component.size.height}%`
     el.innerHTML = `<span class="text-xs p-1 font-medium">${component.type}</span>`
+
+    el.addEventListener("click", () => {
+      this.selectComponent(component.id)
+    })
 
     this.element.appendChild(el)
   }
