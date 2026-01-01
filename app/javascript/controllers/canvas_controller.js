@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import interact from "interactjs"
+import { renderComponent as renderComponentContent } from "../helpers/component_renderer"
 
 export default class extends Controller {
   static values = {
@@ -111,13 +112,13 @@ export default class extends Controller {
   renderComponent(component) {
     const el = document.createElement("div")
     el.id = `component-${component.id}`
-    el.className = "absolute border-2 border-blue-400 bg-blue-50 cursor-move select-none"
+    el.className = "absolute border-2 border-blue-400 bg-white cursor-move select-none overflow-hidden"
     el.dataset.componentId = component.id
     el.style.left = `${component.position.x}%`
     el.style.top = `${component.position.y}%`
     el.style.width = `${component.size.width}%`
     el.style.height = `${component.size.height}%`
-    el.innerHTML = `<span class="text-xs p-1 font-medium">${component.type}</span>`
+    el.innerHTML = renderComponentContent(component)
 
     el.addEventListener("click", (event) => {
       event.stopPropagation()
@@ -133,11 +134,11 @@ export default class extends Controller {
     // Update visual selection
     this.element.querySelectorAll("[data-component-id]").forEach(el => {
       if (el.dataset.componentId === id) {
-        el.classList.remove("border-blue-400", "bg-blue-50")
+        el.classList.remove("border-blue-400", "bg-white")
         el.classList.add("border-blue-600", "bg-blue-100", "ring-2", "ring-blue-300")
       } else {
         el.classList.remove("border-blue-600", "bg-blue-100", "ring-2", "ring-blue-300")
-        el.classList.add("border-blue-400", "bg-blue-50")
+        el.classList.add("border-blue-400", "bg-white")
       }
     })
 
@@ -148,7 +149,7 @@ export default class extends Controller {
     this.selectedComponentId = null
     this.element.querySelectorAll("[data-component-id]").forEach(el => {
       el.classList.remove("border-blue-600", "bg-blue-100", "ring-2", "ring-blue-300")
-      el.classList.add("border-blue-400", "bg-blue-50")
+      el.classList.add("border-blue-400", "bg-white")
     })
     this.updatePropertiesPanel()
   }
