@@ -1,0 +1,56 @@
+@media print {
+  /* Hide UI chrome */
+  header,
+  aside,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  /* Reset body */
+  body {
+    margin: 0;
+    padding: 0;
+    background: white;
+  }
+
+  /* Canvas becomes full page */
+  #canvas,
+  #print-area {
+    position: absolute;
+    top: 0;
+    left: 0;
+    margin: 0;
+    box-shadow: none;
+    border: none;
+  }
+
+  /* Letter size */
+  @page {
+    size: letter portrait;
+    margin: 0.5in;
+  }
+
+  [data-paper-size="a4"] {
+    width: 210mm !important;
+    height: 297mm !important;
+  }
+
+  /* Component styles for print */
+  [data-component-id] {
+    border-color: #000 !important;
+    border-width: 1px !important;
+    background: white !important;
+    box-shadow: none !important;
+  }
+
+  /* High contrast text */
+  [data-component-id] * {
+    color: black !important;
+  }
+
+  /* Checkbox outlines */
+  .checkbox {
+    border: 1px solid black;
+    background: white;
+  }
+}
