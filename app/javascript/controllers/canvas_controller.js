@@ -10,6 +10,8 @@ export default class extends Controller {
 
   connect() {
     this.selectedComponentId = null
+    this.history = []
+    this.redoStack = []
     this.renderComponents()
     this.setupDropZone()
     this.setupDraggableSidebar()
@@ -23,7 +25,42 @@ export default class extends Controller {
           this.deleteComponent(this.selectedComponentId)
         }
       }
+
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+        if (event.shiftKey) {
+          event.preventDefault()
+          this.redo()
+        } else {
+          event.preventDefault()
+          this.undo()
+        }
+      }
     })
+  }
+
+  pushToHistory() {
+    this.history.push(JSON.stringify(this.componentsValue))
+    this.redoStack = []
+  }
+
+  undo() {
+    if (this.history.length === 0) return
+
+    this.redoStack.push(JSON.stringify(this.componentsValue))
+    const previousState = this.history.pop()
+    this.componentsValue = JSON.parse(previousState)
+    this.renderComponents()
+    this.saveToServer()
+  }
+
+  redo() {
+    if (this.redoStack.length === 0) return
+
+    this.history.push(JSON.stringify(this.componentsValue))
+    const nextState = this.redoStack.pop()
+    this.componentsValue = JSON.parse(nextState)
+    this.renderComponents()
+    this.saveToServer()
   }
 
   selectComponent(id) {
@@ -35,6 +72,8 @@ export default class extends Controller {
   }
 
   updateComponentConfig(id, config) {
+    this.pushToHistory()
+
     this.componentsValue = this.componentsValue.map(c => {
       if (c.id === id) {
         return { ...c, config: { ...c.config, ...config } }
@@ -56,6 +95,8 @@ export default class extends Controller {
   }
 
   deleteComponent(id) {
+    this.pushToHistory()
+
     this.componentsValue = this.componentsValue.filter(c => c.id !== id)
     this.selectedComponentId = null
     this.renderComponents()
@@ -94,6 +135,8 @@ export default class extends Controller {
   }
 
   addComponent(type, x, y) {
+    this.pushToHistory()
+
     const component = {
       id: crypto.randomUUID(),
       type: type,
@@ -220,6 +263,8 @@ export default class extends Controller {
   }
 
   updateComponent(id, updates) {
+    this.pushToHistory()
+
     this.componentsValue = this.componentsValue.map(c => {
       if (c.id === id) {
         return { ...c, ...updates }
@@ -230,6 +275,8 @@ export default class extends Controller {
   }
 
   updateComponentPosition(id, x, y) {
+    this.pushToHistory()
+
     this.componentsValue = this.componentsValue.map(c => {
       if (c.id === id) {
         return { ...c, position: { x, y } }

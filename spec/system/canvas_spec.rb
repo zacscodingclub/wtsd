@@ -199,6 +199,52 @@ RSpec.describe "Canvas", type: :system do
     end
   end
 
+  describe "undo/redo" do
+    let(:template) { create(:template) }
+
+    it "undoes the last action with Ctrl+Z" do
+      visit edit_template_path(template)
+
+      canvas = find("#canvas")
+      find("[data-component-type='schedule']").drag_to(canvas)
+
+      expect(canvas).to have_css("[data-component-id]", count: 1)
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      # Undo
+      page.driver.browser.action.key_down(:control).send_keys("z").key_up(:control).perform
+
+      expect(canvas).not_to have_css("[data-component-id]")
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template.reload
+      expect(template.components).to be_empty
+    end
+
+    it "redoes an undone action with Ctrl+Shift+Z" do
+      visit edit_template_path(template)
+
+      canvas = find("#canvas")
+      find("[data-component-type='schedule']").drag_to(canvas)
+
+      expect(canvas).to have_css("[data-component-id]", count: 1)
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      # Undo
+      page.driver.browser.action.key_down(:control).send_keys("z").key_up(:control).perform
+      expect(canvas).not_to have_css("[data-component-id]")
+
+      # Redo
+      page.driver.browser.action.key_down(:control).key_down(:shift).send_keys("z").key_up(:shift).key_up(:control).perform
+
+      expect(canvas).to have_css("[data-component-id]", count: 1)
+      expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
+
+      template.reload
+      expect(template.components.length).to eq(1)
+    end
+  end
+
   describe "properties panel" do
     let(:template_with_schedule) do
       create(:template, components: [
