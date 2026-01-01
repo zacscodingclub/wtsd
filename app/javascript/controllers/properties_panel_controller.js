@@ -115,6 +115,11 @@ export default class extends Controller {
     `
   }
 
+  getCanvasController() {
+    const canvas = document.querySelector("[data-controller='canvas']")
+    return this.application.getControllerForElementAndIdentifier(canvas, "canvas")
+  }
+
   positionFields(component) {
     const pos = component.position || { x: 0, y: 0 }
     const size = component.size || { width: 30, height: 20 }
@@ -162,8 +167,7 @@ export default class extends Controller {
       value = parseInt(value, 10)
     }
 
-    const canvas = document.querySelector("[data-controller='canvas']")
-    const canvasController = this.application.getControllerForElementAndIdentifier(canvas, "canvas")
+    const canvasController = this.getCanvasController()
 
     canvasController.updateComponentConfig(this.currentComponent.id, { [field]: value })
   }
@@ -173,12 +177,12 @@ export default class extends Controller {
 
     const field = event.target.name
     const value = parseFloat(event.target.value)
+    if (isNaN(value)) return  // Reject invalid input
 
-    const canvas = document.querySelector("[data-controller='canvas']")
-    const canvasController = this.application.getControllerForElementAndIdentifier(canvas, "canvas")
+    const canvasController = this.getCanvasController()
 
-    const pos = { ...this.currentComponent.position }
-    const size = { ...this.currentComponent.size }
+    const pos = { ...(this.currentComponent.position || { x: 0, y: 0 }) }
+    const size = { ...(this.currentComponent.size || { width: 30, height: 20 }) }
 
     switch (field) {
       case "position_x":
