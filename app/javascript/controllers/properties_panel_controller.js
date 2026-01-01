@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { escapeHtml } from "../utils/html_escape"
 
 export default class extends Controller {
   static targets = ["content"]
@@ -44,13 +45,6 @@ export default class extends Controller {
       ${fieldsHtml}
       ${this.positionFields(component)}
     `
-  }
-
-  escapeHtml(text) {
-    if (!text) return ''
-    const div = document.createElement('div')
-    div.textContent = text
-    return div.innerHTML
   }
 
   rowHeightField(config) {
@@ -102,7 +96,7 @@ export default class extends Controller {
       itemInputs += `
         <div class="flex items-center gap-1">
           <span class="text-xs text-gray-400 w-4">${i + 1}</span>
-          <input type="text" name="item_${i}" value="${this.escapeHtml(value)}"
+          <input type="text" name="item_${i}" value="${escapeHtml(value)}"
                  placeholder="Task ${i + 1}"
                  class="flex-1 border rounded px-2 py-1 text-sm"
                  data-action="change->properties-panel#updateItem"
@@ -261,6 +255,5 @@ export default class extends Controller {
 
     const canvasController = this.getCanvasController()
     canvasController.updateComponentConfig(this.currentComponent.id, { items })
-    this.currentComponent.config.items = items
   }
 }

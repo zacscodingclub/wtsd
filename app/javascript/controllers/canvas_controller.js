@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import interact from "interactjs"
+import { escapeHtml } from "../utils/html_escape"
 
 export default class extends Controller {
   static values = {
@@ -470,7 +471,7 @@ export default class extends Controller {
       rows.push(`
         <div class="flex items-center border-b border-gray-200 px-1" style="height: ${rowHeight}px;">
           <span data-checkbox class="w-4 h-4 border border-gray-400 mr-2 flex-shrink-0"></span>
-          <span class="flex-1 text-xs truncate">${this.escapeHtml(itemText)}</span>
+          <span class="flex-1 text-xs truncate">${escapeHtml(itemText)}</span>
         </div>
       `)
     }
@@ -493,13 +494,6 @@ export default class extends Controller {
   parseTime(timeStr) {
     const [hours, minutes] = timeStr.split(':').map(Number)
     return hours * 60 + minutes
-  }
-
-  escapeHtml(text) {
-    if (!text) return ''
-    const div = document.createElement('div')
-    div.textContent = text
-    return div.innerHTML
   }
 
   async saveToServer() {
