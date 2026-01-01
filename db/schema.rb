@@ -10,14 +10,14 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2025_12_31_204651) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_01_060132) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "templates", force: :cascade do |t|
-    t.jsonb "components", default: [], null: false
     t.datetime "created_at", null: false
     t.string "name", null: false
+    t.jsonb "pages", default: [], null: false
     t.integer "paper_size", default: 0, null: false
     t.datetime "updated_at", null: false
   end

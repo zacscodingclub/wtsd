@@ -37,4 +37,41 @@ RSpec.describe Template, type: :model do
       expect(template.components).to eq(components)
     end
   end
+
+  describe "pages" do
+    it "defaults to one empty page" do
+      template = Template.create!(name: "My Template", paper_size: :letter)
+      expect(template.pages.length).to eq(1)
+      expect(template.pages.first["components"]).to eq([])
+      expect(template.pages.first["id"]).to be_present
+    end
+
+    it "stores multiple pages with components" do
+      pages = [
+        { "id" => "page-1", "components" => [{ "id" => "c1", "type" => "schedule" }] },
+        { "id" => "page-2", "components" => [{ "id" => "c2", "type" => "notes" }] }
+      ]
+      template = Template.create!(name: "My Template", paper_size: :letter, pages: pages)
+      template.reload
+      expect(template.pages.length).to eq(2)
+      expect(template.pages.first["id"]).to eq("page-1")
+      expect(template.pages.second["id"]).to eq("page-2")
+    end
+
+    it "provides components as alias for first page components" do
+      pages = [
+        { "id" => "page-1", "components" => [{ "id" => "c1", "type" => "schedule" }] }
+      ]
+      template = Template.create!(name: "My Template", paper_size: :letter, pages: pages)
+      expect(template.components).to eq([{ "id" => "c1", "type" => "schedule" }])
+    end
+
+    it "setting components updates first page" do
+      template = Template.create!(name: "My Template", paper_size: :letter)
+      template.components = [{ "id" => "c1", "type" => "notes" }]
+      template.save!
+      template.reload
+      expect(template.pages.first["components"]).to eq([{ "id" => "c1", "type" => "notes" }])
+    end
+  end
 end
