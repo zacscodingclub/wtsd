@@ -503,4 +503,29 @@ export default class extends Controller {
       console.error("Failed to save template")
     }
   }
+
+  showGuide(type, position) {
+    this.hideGuides()
+
+    const guide = document.createElement("div")
+    guide.className = "snap-guide absolute bg-blue-500 pointer-events-none z-50"
+
+    if (type === "vertical") {
+      guide.style.left = `${position}%`
+      guide.style.top = "0"
+      guide.style.width = "1px"
+      guide.style.height = "100%"
+    } else {
+      guide.style.top = `${position}%`
+      guide.style.left = "0"
+      guide.style.height = "1px"
+      guide.style.width = "100%"
+    }
+
+    this.element.appendChild(guide)
+  }
+
+  hideGuides() {
+    this.element.querySelectorAll(".snap-guide").forEach(g => g.remove())
+  }
 }
