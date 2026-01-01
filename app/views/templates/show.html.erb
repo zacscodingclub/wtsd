@@ -11,9 +11,16 @@
   </div>
 </div>
 
-<div id="print-area" class="bg-white mx-auto my-8 print:m-0 shadow-lg print:shadow-none"
+<div id="print-area" class="bg-white mx-auto my-8 print:m-0 shadow-lg print:shadow-none relative"
      data-paper-size="<%= @template.paper_size %>"
      style="<%= @template.letter? ? 'width: 8.5in; height: 11in;' : 'width: 210mm; height: 297mm;' %>">
-  <%# Components will be rendered here %>
-  <p class="p-8 text-gray-400 print:hidden">Template components will appear here</p>
+  <% @template.components.each do |component| %>
+    <%= render "templates/print_component", component: component %>
+  <% end %>
+
+  <% if @template.components.empty? %>
+    <p class="absolute inset-0 flex items-center justify-center text-gray-400 print:hidden">
+      No components. <%= link_to "Add some", edit_template_path(@template), class: "text-blue-600 hover:underline ml-1" %>
+    </p>
+  <% end %>
 </div>

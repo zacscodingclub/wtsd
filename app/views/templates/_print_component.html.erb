@@ -1,0 +1,4 @@
+<div class="absolute border border-black bg-white overflow-hidden"
+     style="left: <%= component['position']['x'] %>%; top: <%= component['position']['y'] %>%; width: <%= component['size']['width'] %>%; height: <%= component['size']['height'] %>%;">
+  <%= render "templates/components/#{component['type']}", component: component %>
+</div>

@@ -1,0 +1,31 @@
+<%
+  config = component['config'] || {}
+  start_time = config['start_time'] || '06:00'
+  end_time = config['end_time'] || '21:00'
+  interval = config['interval'] || 30
+
+  start_hour = start_time.split(':').first.to_i
+  end_hour = end_time.split(':').first.to_i
+%>
+
+<div class="h-full flex flex-col text-xs">
+  <div class="font-semibold p-1 border-b border-black">Schedule</div>
+  <div class="flex-1">
+    <% (start_hour..end_hour).each do |hour| %>
+      <%
+        display_hour = hour > 12 ? hour - 12 : hour
+        ampm = hour >= 12 ? 'pm' : 'am'
+      %>
+      <div class="flex border-b border-gray-400" style="height: <%= interval == 30 ? '12px' : '20px' %>;">
+        <div class="w-10 text-right pr-1 text-gray-600 text-[8px]"><%= display_hour %><%= ampm %></div>
+        <div class="flex-1 border-l border-gray-400"></div>
+      </div>
+      <% if interval == 30 %>
+        <div class="flex border-b border-gray-200" style="height: 12px;">
+          <div class="w-10"></div>
+          <div class="flex-1 border-l border-gray-200"></div>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</div>
