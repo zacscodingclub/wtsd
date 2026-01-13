@@ -303,6 +303,7 @@ export default class extends Controller {
   setupComponentInteraction() {
     const canvas = this.element
     const controller = this
+    const gridSize = this.gridSize
 
     interact(".absolute[data-component-id]")
       .draggable({
@@ -324,8 +325,9 @@ export default class extends Controller {
             const currentX = parseFloat(target.style.left) || 0
             const currentY = parseFloat(target.style.top) || 0
 
-            const newX = Math.max(0, Math.min(100 - parseFloat(target.style.width), currentX + deltaXPercent))
-            const newY = Math.max(0, Math.min(100 - parseFloat(target.style.height), currentY + deltaYPercent))
+            // Snap to grid during drag
+            const newX = Math.round(Math.max(0, Math.min(100 - parseFloat(target.style.width), currentX + deltaXPercent)) / gridSize) * gridSize
+            const newY = Math.round(Math.max(0, Math.min(100 - parseFloat(target.style.height), currentY + deltaYPercent)) / gridSize) * gridSize
 
             target.style.left = `${newX}%`
             target.style.top = `${newY}%`
@@ -354,8 +356,9 @@ export default class extends Controller {
             const target = event.target
             const canvasRect = canvas.getBoundingClientRect()
 
-            const widthPercent = (event.rect.width / canvasRect.width) * 100
-            const heightPercent = (event.rect.height / canvasRect.height) * 100
+            // Snap size to grid during resize
+            const widthPercent = Math.round((event.rect.width / canvasRect.width) * 100 / gridSize) * gridSize
+            const heightPercent = Math.round((event.rect.height / canvasRect.height) * 100 / gridSize) * gridSize
 
             target.style.width = `${widthPercent}%`
             target.style.height = `${heightPercent}%`
@@ -363,12 +366,14 @@ export default class extends Controller {
             if (event.deltaRect.left !== 0) {
               const currentX = parseFloat(target.style.left) || 0
               const deltaXPercent = (event.deltaRect.left / canvasRect.width) * 100
-              target.style.left = `${currentX + deltaXPercent}%`
+              const newX = Math.round((currentX + deltaXPercent) / gridSize) * gridSize
+              target.style.left = `${newX}%`
             }
             if (event.deltaRect.top !== 0) {
               const currentY = parseFloat(target.style.top) || 0
               const deltaYPercent = (event.deltaRect.top / canvasRect.height) * 100
-              target.style.top = `${currentY + deltaYPercent}%`
+              const newY = Math.round((currentY + deltaYPercent) / gridSize) * gridSize
+              target.style.top = `${newY}%`
             }
           },
           end(event) {
@@ -532,17 +537,14 @@ export default class extends Controller {
 
   updateGridDisplay() {
     if (this.showGridValue) {
-      const isInchBased = ["letter", "half_letter"].includes(this.paperSizeValue)
-      const major = isInchBased ? "1in" : "20mm"
-      const minor = isInchBased ? "0.25in" : "5mm"
-
+      // Grid shows snap positions: 10% major lines, 5% minor lines
       this.element.style.backgroundImage = `
         linear-gradient(to right, rgba(0,0,0,0.15) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(0,0,0,0.15) 1px, transparent 1px),
         linear-gradient(to right, rgba(0,0,0,0.06) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(0,0,0,0.06) 1px, transparent 1px)
       `
-      this.element.style.backgroundSize = `${major} ${major}, ${major} ${major}, ${minor} ${minor}, ${minor} ${minor}`
+      this.element.style.backgroundSize = `10% 10%, 10% 10%, 5% 5%, 5% 5%`
     } else {
       this.element.style.backgroundImage = ""
       this.element.style.backgroundSize = ""
