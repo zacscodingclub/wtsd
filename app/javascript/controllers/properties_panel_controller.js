@@ -82,6 +82,7 @@ export default class extends Controller {
             <option value="60" ${config.interval === 60 ? 'selected' : ''}>1 hour</option>
           </select>
         </div>
+        ${this.rowHeightField(config)}
       </div>
     `
   }

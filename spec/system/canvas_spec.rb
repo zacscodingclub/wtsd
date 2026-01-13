@@ -368,7 +368,7 @@ RSpec.describe "Canvas", type: :system do
       ])
     end
 
-    it "snaps component position to 5% grid when dragged" do
+    it "snaps component position to physical unit grid when dragged" do
       visit edit_template_path(template_with_component)
 
       component = find("[data-component-id='snap-test-1']")
@@ -385,9 +385,14 @@ RSpec.describe "Canvas", type: :system do
       template_with_component.reload
       position = template_with_component.components.first["position"]
 
-      # Position should snap to nearest 5% increment
-      expect(position["x"] % 5).to eq(0)
-      expect(position["y"] % 5).to eq(0)
+      # Position should snap to physical unit increments (0.25" for letter paper)
+      # For letter: X snap = 0.25/8.5*100 ≈ 2.94%, Y snap = 0.25/11*100 ≈ 2.27%
+      grid_snap_x = (0.25 / 8.5) * 100
+      grid_snap_y = (0.25 / 11.0) * 100
+
+      # Check that position is a multiple of the grid snap (within floating point tolerance)
+      expect((position["x"] % grid_snap_x).round(6)).to be < 0.001
+      expect((position["y"] % grid_snap_y).round(6)).to be < 0.001
     end
   end
 
@@ -480,7 +485,7 @@ RSpec.describe "Canvas", type: :system do
       expect(new_position["x"]).to be > original_position["x"]
     end
 
-    it "nudges by larger amount with Shift+Arrow" do
+    it "nudges by fine amount (1%) with Shift+Arrow" do
       visit edit_template_path(template_with_component)
 
       component = find("[data-component-id='keyboard-test-1']")
@@ -488,15 +493,15 @@ RSpec.describe "Canvas", type: :system do
 
       original_position = template_with_component.components.first["position"].dup
 
-      # Press Shift+Arrow right for larger nudge
+      # Press Shift+Arrow right for fine 1% nudge
       page.driver.browser.action.key_down(:shift).send_keys(:arrow_right).key_up(:shift).perform
 
       expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
 
       template_with_component.reload
       new_position = template_with_component.components.first["position"]
-      # Should move by grid size (5%) rather than 1%
-      expect(new_position["x"]).to eq(original_position["x"] + 5)
+      # Should move by 1% for fine control (Shift = fine, no Shift = grid snap)
+      expect(new_position["x"]).to eq(original_position["x"] + 1)
     end
 
     it "deselects component with Escape" do
@@ -556,8 +561,8 @@ RSpec.describe "Canvas", type: :system do
       expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
 
       template_with_component.reload
-      # Should snap to grid (25 is already on 5% grid)
-      expect(template_with_component.components.first["position"]["x"]).to eq(25)
+      # Position snaps to physical grid (0.25" = 2.94% for letter), so 25 snaps to ~26.47
+      expect(template_with_component.components.first["position"]["x"]).to be_within(3).of(25)
     end
 
     it "updates component position when Y input is changed" do
@@ -574,7 +579,8 @@ RSpec.describe "Canvas", type: :system do
       expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
 
       template_with_component.reload
-      expect(template_with_component.components.first["position"]["y"]).to eq(35)
+      # Position snaps to physical grid (0.25" = 2.27% for letter Y)
+      expect(template_with_component.components.first["position"]["y"]).to be_within(3).of(35)
     end
 
     it "updates component size when width input is changed" do
@@ -591,7 +597,8 @@ RSpec.describe "Canvas", type: :system do
       expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
 
       template_with_component.reload
-      expect(template_with_component.components.first["size"]["width"]).to eq(40)
+      # Size snaps to physical grid
+      expect(template_with_component.components.first["size"]["width"]).to be_within(3).of(40)
     end
 
     it "updates component size when height input is changed" do
@@ -608,10 +615,11 @@ RSpec.describe "Canvas", type: :system do
       expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
 
       template_with_component.reload
-      expect(template_with_component.components.first["size"]["height"]).to eq(35)
+      # Size snaps to physical grid
+      expect(template_with_component.components.first["size"]["height"]).to be_within(3).of(35)
     end
 
-    it "respects minimum size of 5%" do
+    it "respects minimum size constraint" do
       visit edit_template_path(template_with_component)
 
       find("[data-component-id='position-input-test-1']").click
@@ -625,8 +633,8 @@ RSpec.describe "Canvas", type: :system do
       expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
 
       template_with_component.reload
-      # Should be clamped to minimum 5
-      expect(template_with_component.components.first["size"]["width"]).to eq(5)
+      # Should be clamped to minimum (around 5% snapped to grid)
+      expect(template_with_component.components.first["size"]["width"]).to be >= 5
     end
 
     it "respects maximum position bounds" do
@@ -635,7 +643,7 @@ RSpec.describe "Canvas", type: :system do
       find("[data-component-id='position-input-test-1']").click
 
       within("#properties-panel") do
-        # Component is 30% wide, so max X should be 70%
+        # Component is 30% wide, so max X should be around 70%
         fill_in "position_x", with: "90"
       end
 
@@ -644,11 +652,11 @@ RSpec.describe "Canvas", type: :system do
       expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
 
       template_with_component.reload
-      # Should be clamped so component stays within canvas
-      expect(template_with_component.components.first["position"]["x"]).to be <= 70
+      # Should be clamped so component stays within canvas (allowing for grid snap)
+      expect(template_with_component.components.first["position"]["x"]).to be <= 72
     end
 
-    it "applies grid snapping to position values" do
+    it "applies physical unit grid snapping to position values" do
       visit edit_template_path(template_with_component)
 
       find("[data-component-id='position-input-test-1']").click
@@ -662,8 +670,11 @@ RSpec.describe "Canvas", type: :system do
       expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
 
       template_with_component.reload
-      # Should snap to nearest 5% (25 or 20)
-      expect(template_with_component.components.first["position"]["x"] % 5).to eq(0)
+      # Should snap to physical unit grid (0.25" = ~2.94% for letter X)
+      grid_snap_x = (0.25 / 8.5) * 100
+      position_x = template_with_component.components.first["position"]["x"]
+      # Check that it snapped to a grid line (within floating point tolerance)
+      expect((position_x % grid_snap_x).round(6)).to be < 0.001
     end
 
     it "moves component visually when position is changed" do

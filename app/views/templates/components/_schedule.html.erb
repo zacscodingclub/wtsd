@@ -3,29 +3,27 @@
   start_time = config['start_time'] || '06:00'
   end_time = config['end_time'] || '21:00'
   interval = config['interval'] || 30
+  row_height = config['row_height'] || 24
 
-  start_hour = start_time.split(':').first.to_i
-  end_hour = end_time.split(':').first.to_i
+  start_minutes = start_time.split(':').first.to_i * 60 + start_time.split(':').last.to_i
+  end_minutes = end_time.split(':').first.to_i * 60 + end_time.split(':').last.to_i
 %>
 
 <div class="h-full flex flex-col text-xs">
   <div class="font-semibold p-1 border-b border-black">Schedule</div>
   <div class="flex-1">
-    <% (start_hour..end_hour).each do |hour| %>
+    <% (start_minutes...end_minutes).step(interval).each do |minutes| %>
       <%
-        display_hour = hour > 12 ? hour - 12 : hour
+        hour = minutes / 60
+        mins = minutes % 60
+        display_hour = hour > 12 ? hour - 12 : (hour == 0 ? 12 : hour)
         ampm = hour >= 12 ? 'pm' : 'am'
+        time_label = mins == 0 ? "#{display_hour}#{ampm}" : "#{display_hour}:#{mins.to_s.rjust(2, '0')}"
       %>
-      <div class="flex border-b border-gray-400" style="height: <%= interval == 30 ? '12px' : '20px' %>;">
-        <div class="w-10 text-right pr-1 text-gray-600 text-[8px]"><%= display_hour %><%= ampm %></div>
-        <div class="flex-1 border-l border-gray-400"></div>
+      <div class="flex items-center border-b border-gray-300" style="height: <%= row_height %>px;">
+        <div class="w-12 text-right pr-2 text-gray-600 text-[10px]"><%= time_label %></div>
+        <div class="flex-1 border-l border-gray-300 h-full"></div>
       </div>
-      <% if interval == 30 %>
-        <div class="flex border-b border-gray-200" style="height: 12px;">
-          <div class="w-10"></div>
-          <div class="flex-1 border-l border-gray-200"></div>
-        </div>
-      <% end %>
     <% end %>
   </div>
 </div>

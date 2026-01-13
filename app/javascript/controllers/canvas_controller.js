@@ -299,7 +299,7 @@ export default class extends Controller {
   defaultConfigFor(type) {
     switch (type) {
       case "schedule":
-        return { start_time: "06:00", end_time: "21:00", interval: 30 }
+        return { start_time: "06:00", end_time: "21:00", interval: 30, row_height: 24 }
       case "task_list":
         return { rows: 8, checkbox_style: "square", title: "", row_height: 24, items: [] }
       case "notes":
@@ -524,12 +524,13 @@ export default class extends Controller {
     const start = this.parseTime(config.start_time)
     const end = this.parseTime(config.end_time)
     const interval = config.interval || 30
+    const rowHeight = config.row_height || 24
 
     for (let minutes = start; minutes < end; minutes += interval) {
       const hours = Math.floor(minutes / 60)
       const mins = minutes % 60
       const timeStr = `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`
-      slots.push(`<div class="flex border-b border-gray-200 text-xs p-1"><span class="w-12">${timeStr}</span><span class="flex-1"></span></div>`)
+      slots.push(`<div class="flex items-center border-b border-gray-200 text-xs px-1" style="height: ${rowHeight}px;"><span class="w-12">${timeStr}</span><span class="flex-1"></span></div>`)
     }
 
     return `<div class="h-full overflow-auto">${slots.join('')}</div>`
