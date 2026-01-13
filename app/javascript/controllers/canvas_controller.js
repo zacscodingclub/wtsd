@@ -315,6 +315,12 @@ export default class extends Controller {
           })
         ],
         listeners: {
+          start(event) {
+            // Store unsnapped position for smooth accumulation during drag
+            const target = event.target
+            target.dataset.dragX = parseFloat(target.style.left) || 0
+            target.dataset.dragY = parseFloat(target.style.top) || 0
+          },
           move(event) {
             const target = event.target
             const canvasRect = canvas.getBoundingClientRect()
@@ -322,15 +328,24 @@ export default class extends Controller {
             const deltaXPercent = (event.dx / canvasRect.width) * 100
             const deltaYPercent = (event.dy / canvasRect.height) * 100
 
-            const currentX = parseFloat(target.style.left) || 0
-            const currentY = parseFloat(target.style.top) || 0
+            // Accumulate unsnapped position
+            const rawX = parseFloat(target.dataset.dragX) + deltaXPercent
+            const rawY = parseFloat(target.dataset.dragY) + deltaYPercent
 
-            // Snap to grid during drag
-            const newX = Math.round(Math.max(0, Math.min(100 - parseFloat(target.style.width), currentX + deltaXPercent)) / gridSize) * gridSize
-            const newY = Math.round(Math.max(0, Math.min(100 - parseFloat(target.style.height), currentY + deltaYPercent)) / gridSize) * gridSize
+            // Clamp to bounds
+            const clampedX = Math.max(0, Math.min(100 - parseFloat(target.style.width), rawX))
+            const clampedY = Math.max(0, Math.min(100 - parseFloat(target.style.height), rawY))
 
-            target.style.left = `${newX}%`
-            target.style.top = `${newY}%`
+            // Store unsnapped position for next frame
+            target.dataset.dragX = clampedX
+            target.dataset.dragY = clampedY
+
+            // Snap for display only
+            const snappedX = Math.round(clampedX / gridSize) * gridSize
+            const snappedY = Math.round(clampedY / gridSize) * gridSize
+
+            target.style.left = `${snappedX}%`
+            target.style.top = `${snappedY}%`
           },
           end(event) {
             const componentId = event.target.dataset.componentId
@@ -352,29 +367,44 @@ export default class extends Controller {
           })
         ],
         listeners: {
+          start(event) {
+            // Store unsnapped values for smooth accumulation during resize
+            const target = event.target
+            target.dataset.resizeX = parseFloat(target.style.left) || 0
+            target.dataset.resizeY = parseFloat(target.style.top) || 0
+            target.dataset.resizeW = parseFloat(target.style.width) || 30
+            target.dataset.resizeH = parseFloat(target.style.height) || 20
+          },
           move(event) {
             const target = event.target
             const canvasRect = canvas.getBoundingClientRect()
 
-            // Snap size to grid during resize
-            const widthPercent = Math.round((event.rect.width / canvasRect.width) * 100 / gridSize) * gridSize
-            const heightPercent = Math.round((event.rect.height / canvasRect.height) * 100 / gridSize) * gridSize
+            // Calculate raw percentages from pixel values
+            const rawWidth = (event.rect.width / canvasRect.width) * 100
+            const rawHeight = (event.rect.height / canvasRect.height) * 100
 
-            target.style.width = `${widthPercent}%`
-            target.style.height = `${heightPercent}%`
+            // Handle position changes when resizing from left/top edges
+            let rawX = parseFloat(target.dataset.resizeX)
+            let rawY = parseFloat(target.dataset.resizeY)
 
             if (event.deltaRect.left !== 0) {
-              const currentX = parseFloat(target.style.left) || 0
-              const deltaXPercent = (event.deltaRect.left / canvasRect.width) * 100
-              const newX = Math.round((currentX + deltaXPercent) / gridSize) * gridSize
-              target.style.left = `${newX}%`
+              rawX += (event.deltaRect.left / canvasRect.width) * 100
             }
             if (event.deltaRect.top !== 0) {
-              const currentY = parseFloat(target.style.top) || 0
-              const deltaYPercent = (event.deltaRect.top / canvasRect.height) * 100
-              const newY = Math.round((currentY + deltaYPercent) / gridSize) * gridSize
-              target.style.top = `${newY}%`
+              rawY += (event.deltaRect.top / canvasRect.height) * 100
             }
+
+            // Store unsnapped values
+            target.dataset.resizeX = rawX
+            target.dataset.resizeY = rawY
+            target.dataset.resizeW = rawWidth
+            target.dataset.resizeH = rawHeight
+
+            // Snap for display
+            target.style.width = `${Math.round(rawWidth / gridSize) * gridSize}%`
+            target.style.height = `${Math.round(rawHeight / gridSize) * gridSize}%`
+            target.style.left = `${Math.round(rawX / gridSize) * gridSize}%`
+            target.style.top = `${Math.round(rawY / gridSize) * gridSize}%`
           },
           end(event) {
             const componentId = event.target.dataset.componentId
