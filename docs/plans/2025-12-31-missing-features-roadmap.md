@@ -12,20 +12,25 @@
 
 ## Phase Overview
 
-| Phase | Feature | Priority | Complexity |
-|-------|---------|----------|------------|
-| 1 | PDF Export | High | Low |
-| 2 | Additional Paper Sizes | Medium | Low |
-| 3 | Habit Tracker Component | Medium | Medium |
-| 4 | User Authentication | High | Medium |
-| 5 | Marker Detection System | High | High |
-| 6 | Photo Upload & Scanning | High | Medium |
-| 7 | Task Completion Recognition | High | High |
-| 8 | OCR for Notes | Medium | High |
-| 9 | Progress Tracking Database | High | Medium |
-| 10 | Insights Dashboard | Medium | Medium |
-| 11 | Habit Trends Analysis | Medium | Medium |
-| 12 | Saved Component Library | Low | Low |
+| Phase | Feature | Priority | Complexity | Status |
+|-------|---------|----------|------------|--------|
+| 1 | PDF Export | High | Low | SKIPPED - browsers have print-to-PDF |
+| 2 | Additional Paper Sizes | Medium | Low | DONE |
+| 3 | Habit Tracker Component | Medium | Medium | SKIPPED - not relevant to project vision |
+| 4 | User Authentication | High | Medium | |
+| 5 | Marker Detection System | High | High | |
+| 6 | Photo Upload & Scanning | High | Medium | |
+| 7 | Task Completion Recognition | High | High | |
+| 8 | OCR for Notes | Medium | High | |
+| 9 | Progress Tracking Database | High | Medium | |
+| 10 | Insights Dashboard | Medium | Medium | |
+| 11 | Habit Trends Analysis | Medium | Medium | |
+| 12 | Saved Component Library | Low | Low | |
+
+### Additional Completed Work (not in original phases)
+- Physical unit grid system (rulers, grid lines, properties panel all use inches/mm)
+- Collapsible sidebars with state persistence
+- Row height settings for all components
 
 ---
 
