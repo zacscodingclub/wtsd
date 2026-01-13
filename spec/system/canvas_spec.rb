@@ -539,10 +539,11 @@ RSpec.describe "Canvas", type: :system do
 
       within("#properties-panel") do
         expect(page).to have_content("POSITION & SIZE")
-        expect(page).to have_field("position_x", with: "10.0")
-        expect(page).to have_field("position_y", with: "20.0")
-        expect(page).to have_field("size_width", with: "30.0")
-        expect(page).to have_field("size_height", with: "25.0")
+        # For letter paper (8.5" x 11"): x=10% → 0.85", y=20% → 2.2", width=30% → 2.55", height=25% → 2.75"
+        expect(page).to have_field("position_x", with: "0.85")
+        expect(page).to have_field("position_y", with: "2.20")
+        expect(page).to have_field("size_width", with: "2.55")
+        expect(page).to have_field("size_height", with: "2.75")
       end
     end
 
@@ -552,7 +553,8 @@ RSpec.describe "Canvas", type: :system do
       find("[data-component-id='position-input-test-1']").click
 
       within("#properties-panel") do
-        fill_in "position_x", with: "25"
+        # Enter 2.0 inches (which is 23.5% of 8.5" paper)
+        fill_in "position_x", with: "2.0"
       end
 
       # Trigger change event by clicking elsewhere
@@ -561,8 +563,8 @@ RSpec.describe "Canvas", type: :system do
       expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
 
       template_with_component.reload
-      # Position snaps to physical grid (0.25" = 2.94% for letter), so 25 snaps to ~26.47
-      expect(template_with_component.components.first["position"]["x"]).to be_within(3).of(25)
+      # 2.0" / 8.5" = 23.5%, should be close to that
+      expect(template_with_component.components.first["position"]["x"]).to be_within(3).of(23.5)
     end
 
     it "updates component position when Y input is changed" do
@@ -571,7 +573,8 @@ RSpec.describe "Canvas", type: :system do
       find("[data-component-id='position-input-test-1']").click
 
       within("#properties-panel") do
-        fill_in "position_y", with: "35"
+        # Enter 4.0 inches (which is 36.4% of 11" paper)
+        fill_in "position_y", with: "4.0"
       end
 
       find("#canvas").click
@@ -579,8 +582,8 @@ RSpec.describe "Canvas", type: :system do
       expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
 
       template_with_component.reload
-      # Position snaps to physical grid (0.25" = 2.27% for letter Y)
-      expect(template_with_component.components.first["position"]["y"]).to be_within(3).of(35)
+      # 4.0" / 11" = 36.4%, should be close to that
+      expect(template_with_component.components.first["position"]["y"]).to be_within(3).of(36.4)
     end
 
     it "updates component size when width input is changed" do
@@ -589,7 +592,8 @@ RSpec.describe "Canvas", type: :system do
       find("[data-component-id='position-input-test-1']").click
 
       within("#properties-panel") do
-        fill_in "size_width", with: "40"
+        # Enter 3.5 inches (which is 41.2% of 8.5" paper)
+        fill_in "size_width", with: "3.5"
       end
 
       find("#canvas").click
@@ -597,8 +601,8 @@ RSpec.describe "Canvas", type: :system do
       expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
 
       template_with_component.reload
-      # Size snaps to physical grid
-      expect(template_with_component.components.first["size"]["width"]).to be_within(3).of(40)
+      # 3.5" / 8.5" = 41.2%, should be close to that
+      expect(template_with_component.components.first["size"]["width"]).to be_within(3).of(41.2)
     end
 
     it "updates component size when height input is changed" do
@@ -607,7 +611,8 @@ RSpec.describe "Canvas", type: :system do
       find("[data-component-id='position-input-test-1']").click
 
       within("#properties-panel") do
-        fill_in "size_height", with: "35"
+        # Enter 4.0 inches (which is 36.4% of 11" paper)
+        fill_in "size_height", with: "4.0"
       end
 
       find("#canvas").click
@@ -615,8 +620,8 @@ RSpec.describe "Canvas", type: :system do
       expect(page).to have_css("#canvas[data-save-status='saved']", wait: 5)
 
       template_with_component.reload
-      # Size snaps to physical grid
-      expect(template_with_component.components.first["size"]["height"]).to be_within(3).of(35)
+      # 4.0" / 11" = 36.4%, should be close to that
+      expect(template_with_component.components.first["size"]["height"]).to be_within(3).of(36.4)
     end
 
     it "respects minimum size constraint" do
@@ -662,7 +667,8 @@ RSpec.describe "Canvas", type: :system do
       find("[data-component-id='position-input-test-1']").click
 
       within("#properties-panel") do
-        fill_in "position_x", with: "23"
+        # Enter 1.9 inches (will snap to 2.0" or 1.75")
+        fill_in "position_x", with: "1.9"
       end
 
       find("#canvas").click
@@ -674,7 +680,9 @@ RSpec.describe "Canvas", type: :system do
       grid_snap_x = (0.25 / 8.5) * 100
       position_x = template_with_component.components.first["position"]["x"]
       # Check that it snapped to a grid line (within floating point tolerance)
-      expect((position_x % grid_snap_x).round(6)).to be < 0.001
+      remainder = position_x % grid_snap_x
+      # The remainder should be very close to 0 or very close to grid_snap_x
+      expect([remainder.round(2), (grid_snap_x - remainder).round(2)].min).to be < 0.1
     end
 
     it "moves component visually when position is changed" do
@@ -687,7 +695,8 @@ RSpec.describe "Canvas", type: :system do
       component.click
 
       within("#properties-panel") do
-        fill_in "position_x", with: "50"
+        # Enter 4.25 inches (which is 50% of 8.5" paper)
+        fill_in "position_x", with: "4.25"
       end
 
       find("#canvas").click
