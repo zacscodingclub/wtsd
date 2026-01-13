@@ -15,13 +15,30 @@ export default class extends Controller {
     this.history = []
     this.redoStack = []
     this.clipboard = null
-    this.gridSize = 5
+    this.calculateGridSnap()
     this.renderComponents()
     this.setupDropZone()
     this.setupDraggableSidebar()
     this.setupKeyboardListener()
     this.setupGridToggleButton()
     this.updateGridDisplay()
+  }
+
+  calculateGridSnap() {
+    // Paper dimensions in physical units
+    const dimensions = {
+      letter: { width: 8.5, height: 11 },
+      half_letter: { width: 5.5, height: 8.5 },
+      a4: { width: 210, height: 297 },
+      a5: { width: 148, height: 210 }
+    }
+    const isInchBased = ["letter", "half_letter"].includes(this.paperSizeValue)
+    const dims = dimensions[this.paperSizeValue] || dimensions.letter
+
+    // Snap to 0.25" or 5mm (matches minor grid lines)
+    const snapUnit = isInchBased ? 0.25 : 5
+    this.gridSnapX = (snapUnit / dims.width) * 100
+    this.gridSnapY = (snapUnit / dims.height) * 100
   }
 
   setupGridToggleButton() {
@@ -31,8 +48,12 @@ export default class extends Controller {
     }
   }
 
-  snapToGrid(value) {
-    return Math.round(value / this.gridSize) * this.gridSize
+  snapToGridX(value) {
+    return Math.round(value / this.gridSnapX) * this.gridSnapX
+  }
+
+  snapToGridY(value) {
+    return Math.round(value / this.gridSnapY) * this.gridSnapY
   }
 
   setupKeyboardListener() {
@@ -89,7 +110,10 @@ export default class extends Controller {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
         if (this.selectedComponentId && !isInputFocused) {
           event.preventDefault()
-          const amount = event.shiftKey ? this.gridSize : 1
+          // Nudge by grid snap amount, or 1% if shift held for fine control
+          const isHorizontal = ["ArrowLeft", "ArrowRight"].includes(event.key)
+          const gridAmount = isHorizontal ? this.gridSnapX : this.gridSnapY
+          const amount = event.shiftKey ? 1 : gridAmount
           this.nudgeComponent(event.key, amount)
         }
       }
@@ -118,8 +142,8 @@ export default class extends Controller {
       ...JSON.parse(JSON.stringify(this.clipboard)),
       id: crypto.randomUUID(),
       position: {
-        x: Math.min(this.clipboard.position.x + this.gridSize, 100 - this.clipboard.size.width),
-        y: Math.min(this.clipboard.position.y + this.gridSize, 100 - this.clipboard.size.height)
+        x: Math.min(this.clipboard.position.x + this.gridSnapX, 100 - this.clipboard.size.width),
+        y: Math.min(this.clipboard.position.y + this.gridSnapY, 100 - this.clipboard.size.height)
       }
     }
 
@@ -303,7 +327,8 @@ export default class extends Controller {
   setupComponentInteraction() {
     const canvas = this.element
     const controller = this
-    const gridSize = this.gridSize
+    const gridSnapX = this.gridSnapX
+    const gridSnapY = this.gridSnapY
 
     interact(".absolute[data-component-id]")
       .draggable({
@@ -340,9 +365,9 @@ export default class extends Controller {
             target.dataset.dragX = clampedX
             target.dataset.dragY = clampedY
 
-            // Snap for display only
-            const snappedX = Math.round(clampedX / gridSize) * gridSize
-            const snappedY = Math.round(clampedY / gridSize) * gridSize
+            // Snap for display only (using physical unit grid)
+            const snappedX = Math.round(clampedX / gridSnapX) * gridSnapX
+            const snappedY = Math.round(clampedY / gridSnapY) * gridSnapY
 
             target.style.left = `${snappedX}%`
             target.style.top = `${snappedY}%`
@@ -400,11 +425,11 @@ export default class extends Controller {
             target.dataset.resizeW = rawWidth
             target.dataset.resizeH = rawHeight
 
-            // Snap for display
-            target.style.width = `${Math.round(rawWidth / gridSize) * gridSize}%`
-            target.style.height = `${Math.round(rawHeight / gridSize) * gridSize}%`
-            target.style.left = `${Math.round(rawX / gridSize) * gridSize}%`
-            target.style.top = `${Math.round(rawY / gridSize) * gridSize}%`
+            // Snap for display (using physical unit grid)
+            target.style.width = `${Math.round(rawWidth / gridSnapX) * gridSnapX}%`
+            target.style.height = `${Math.round(rawHeight / gridSnapY) * gridSnapY}%`
+            target.style.left = `${Math.round(rawX / gridSnapX) * gridSnapX}%`
+            target.style.top = `${Math.round(rawY / gridSnapY) * gridSnapY}%`
           },
           end(event) {
             const componentId = event.target.dataset.componentId
@@ -422,17 +447,17 @@ export default class extends Controller {
   updateComponent(id, updates) {
     this.pushToHistory()
 
-    // Apply grid snapping to position and size
+    // Apply grid snapping to position and size (physical units)
     if (updates.position) {
       updates.position = {
-        x: this.snapToGrid(updates.position.x),
-        y: this.snapToGrid(updates.position.y)
+        x: this.snapToGridX(updates.position.x),
+        y: this.snapToGridY(updates.position.y)
       }
     }
     if (updates.size) {
       updates.size = {
-        width: this.snapToGrid(updates.size.width),
-        height: this.snapToGrid(updates.size.height)
+        width: this.snapToGridX(updates.size.width),
+        height: this.snapToGridY(updates.size.height)
       }
     }
 
@@ -450,8 +475,8 @@ export default class extends Controller {
   updateComponentPosition(id, x, y) {
     this.pushToHistory()
 
-    const snappedX = this.snapToGrid(x)
-    const snappedY = this.snapToGrid(y)
+    const snappedX = this.snapToGridX(x)
+    const snappedY = this.snapToGridY(y)
 
     this.componentsValue = this.componentsValue.map(c => {
       if (c.id === id) {
@@ -570,14 +595,19 @@ export default class extends Controller {
     const rulerLeft = document.getElementById("ruler-left")
 
     if (this.showGridValue) {
-      // Grid shows snap positions: 10% major lines, 5% minor lines
+      const isInchBased = ["letter", "half_letter"].includes(this.paperSizeValue)
+
+      // Grid at physical unit intervals (1" or 10mm major, 0.25" or 5mm minor)
+      const major = isInchBased ? "1in" : "10mm"
+      const minor = isInchBased ? "0.25in" : "5mm"
+
       this.element.style.backgroundImage = `
         linear-gradient(to right, rgba(0,0,0,0.15) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(0,0,0,0.15) 1px, transparent 1px),
         linear-gradient(to right, rgba(0,0,0,0.06) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(0,0,0,0.06) 1px, transparent 1px)
       `
-      this.element.style.backgroundSize = `10% 10%, 10% 10%, 5% 5%, 5% 5%`
+      this.element.style.backgroundSize = `${major} ${major}, ${major} ${major}, ${minor} ${minor}, ${minor} ${minor}`
 
       // Show rulers
       if (rulerTop) {
@@ -619,16 +649,16 @@ export default class extends Controller {
     for (let i = 0; i <= max; i += step) {
       const tick = document.createElement("div")
       tick.className = "absolute"
-      const percent = (i / max) * 100
+
+      // Position using physical units to match grid exactly
+      const pos = isInchBased ? `${i}in` : `${i}mm`
 
       if (direction === "horizontal") {
-        tick.style.left = `${percent}%`
-        tick.style.bottom = "0"
-        tick.innerHTML = `<span class="absolute left-0 -translate-x-1/2 whitespace-nowrap">${i}${unit}</span>`
+        tick.style.left = pos
+        tick.innerHTML = `<span class="relative -left-1">${i}${unit}</span>`
       } else {
-        tick.style.top = `${percent}%`
-        tick.style.right = "0"
-        tick.innerHTML = `<span class="absolute right-1 -translate-y-1/2 whitespace-nowrap">${i}${unit}</span>`
+        tick.style.top = pos
+        tick.innerHTML = `<span class="relative -top-1.5 block text-right pr-1">${i}${unit}</span>`
       }
 
       ruler.appendChild(tick)
