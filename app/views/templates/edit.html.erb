@@ -18,6 +18,12 @@
       <div class="flex items-center gap-4">
         <span id="save-status" class="text-gray-400 text-sm" data-controller="save-status">Saved</span>
         <span class="text-gray-400 text-sm"><%= @template.paper_size.upcase %></span>
+        <button type="button"
+                id="grid-toggle"
+                class="text-gray-400 hover:text-white text-sm px-2 py-1 rounded hover:bg-gray-700"
+                title="Toggle grid (G)">
+          Grid
+        </button>
         <%= link_to "Preview", template_path(@template), class: "bg-green-600 px-3 py-1 rounded hover:bg-green-700", target: "_blank" %>
       </div>
     </div>

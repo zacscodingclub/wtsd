@@ -2,6 +2,7 @@
   config = component['config'] || {}
   line_style = config['line_style'] || 'lined'
   title = config['title'].presence || 'Notes'
+  row_height = config['row_height'] || 28
 
   line_class = case line_style
                when 'dotted' then 'border-dotted border-gray-400'
@@ -15,7 +16,7 @@
   <div class="font-semibold p-1 border-b border-black"><%= title %></div>
   <div class="flex-1">
     <% 25.times do %>
-      <div class="border-b <%= line_class %>" style="height: 16px;"></div>
+      <div class="border-b <%= line_class %>" style="height: <%= row_height %>px;"></div>
     <% end %>
   </div>
 </div>

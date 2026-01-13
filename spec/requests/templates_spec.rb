@@ -88,4 +88,125 @@ RSpec.describe "Templates", type: :request do
       expect(response).to redirect_to(templates_path)
     end
   end
+
+  describe "print view uses row_height from config" do
+    describe "task_list component" do
+      it "renders rows with the configured row_height" do
+        template = create(:template, components: [
+          {
+            "id" => "task-print-1",
+            "type" => "task_list",
+            "position" => { "x" => 10, "y" => 10 },
+            "size" => { "width" => 30, "height" => 40 },
+            "config" => { "rows" => 3, "checkbox_style" => "square", "title" => "Tasks", "row_height" => 32 }
+          }
+        ])
+
+        get template_path(template)
+
+        expect(response.body).to include("height: 32px")
+      end
+
+      it "uses default row_height when not specified in config" do
+        template = create(:template, components: [
+          {
+            "id" => "task-print-2",
+            "type" => "task_list",
+            "position" => { "x" => 10, "y" => 10 },
+            "size" => { "width" => 30, "height" => 40 },
+            "config" => { "rows" => 3, "checkbox_style" => "square", "title" => "Tasks" }
+          }
+        ])
+
+        get template_path(template)
+
+        # Should use default of 28px (the new default)
+        expect(response.body).to include("height: 28px")
+      end
+    end
+
+    describe "notes component" do
+      it "renders lines with the configured row_height" do
+        template = create(:template, components: [
+          {
+            "id" => "notes-print-1",
+            "type" => "notes",
+            "position" => { "x" => 10, "y" => 10 },
+            "size" => { "width" => 30, "height" => 40 },
+            "config" => { "line_style" => "lined", "title" => "Notes", "row_height" => 36 }
+          }
+        ])
+
+        get template_path(template)
+
+        expect(response.body).to include("height: 36px")
+      end
+
+      it "uses default row_height when not specified in config" do
+        template = create(:template, components: [
+          {
+            "id" => "notes-print-2",
+            "type" => "notes",
+            "position" => { "x" => 10, "y" => 10 },
+            "size" => { "width" => 30, "height" => 40 },
+            "config" => { "line_style" => "lined", "title" => "Notes" }
+          }
+        ])
+
+        get template_path(template)
+
+        # Should use default of 28px (the new default)
+        expect(response.body).to include("height: 28px")
+      end
+    end
+
+    describe "task_list pre-filled items" do
+      it "renders pre-filled item text in print view" do
+        template = create(:template, components: [
+          {
+            "id" => "items-print-1",
+            "type" => "task_list",
+            "position" => { "x" => 10, "y" => 10 },
+            "size" => { "width" => 30, "height" => 40 },
+            "config" => {
+              "rows" => 3,
+              "checkbox_style" => "square",
+              "title" => "Tasks",
+              "row_height" => 28,
+              "items" => ["Buy groceries", "Walk the dog", ""]
+            }
+          }
+        ])
+
+        get template_path(template)
+
+        expect(response.body).to include("Buy groceries")
+        expect(response.body).to include("Walk the dog")
+      end
+
+      it "escapes HTML in item text to prevent XSS" do
+        template = create(:template, components: [
+          {
+            "id" => "items-xss-1",
+            "type" => "task_list",
+            "position" => { "x" => 10, "y" => 10 },
+            "size" => { "width" => 30, "height" => 40 },
+            "config" => {
+              "rows" => 2,
+              "checkbox_style" => "square",
+              "title" => "Tasks",
+              "row_height" => 28,
+              "items" => ["<script>alert('xss')</script>", "Normal text"]
+            }
+          }
+        ])
+
+        get template_path(template)
+
+        # Should escape the script tag
+        expect(response.body).to include("&lt;script&gt;")
+        expect(response.body).not_to include("<script>alert")
+      end
+    end
+  end
 end

@@ -6,7 +6,8 @@ export default class extends Controller {
   static values = {
     templateId: Number,
     paperSize: String,
-    components: Array
+    components: Array,
+    showGrid: { type: Boolean, default: false }
   }
 
   connect() {
@@ -19,6 +20,15 @@ export default class extends Controller {
     this.setupDropZone()
     this.setupDraggableSidebar()
     this.setupKeyboardListener()
+    this.setupGridToggleButton()
+    this.updateGridDisplay()
+  }
+
+  setupGridToggleButton() {
+    const button = document.getElementById("grid-toggle")
+    if (button) {
+      button.addEventListener("click", () => this.toggleGrid())
+    }
   }
 
   snapToGrid(value) {
@@ -69,6 +79,11 @@ export default class extends Controller {
           event.preventDefault()
           this.duplicateComponent()
         }
+      }
+
+      if (event.key.toLowerCase() === "g" && !isInputFocused) {
+        event.preventDefault()
+        this.toggleGrid()
       }
 
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key)) {
@@ -494,6 +509,44 @@ export default class extends Controller {
   parseTime(timeStr) {
     const [hours, minutes] = timeStr.split(':').map(Number)
     return hours * 60 + minutes
+  }
+
+  toggleGrid() {
+    this.showGridValue = !this.showGridValue
+    this.updateGridDisplay()
+    this.updateGridButtonState()
+  }
+
+  updateGridButtonState() {
+    const button = document.getElementById("grid-toggle")
+    if (button) {
+      if (this.showGridValue) {
+        button.classList.add("bg-gray-700", "text-white")
+        button.classList.remove("text-gray-400")
+      } else {
+        button.classList.remove("bg-gray-700", "text-white")
+        button.classList.add("text-gray-400")
+      }
+    }
+  }
+
+  updateGridDisplay() {
+    if (this.showGridValue) {
+      const isLetter = this.paperSizeValue === "letter"
+      const major = isLetter ? "1in" : "20mm"
+      const minor = isLetter ? "0.25in" : "5mm"
+
+      this.element.style.backgroundImage = `
+        linear-gradient(to right, rgba(0,0,0,0.15) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0,0,0,0.15) 1px, transparent 1px),
+        linear-gradient(to right, rgba(0,0,0,0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0,0,0,0.06) 1px, transparent 1px)
+      `
+      this.element.style.backgroundSize = `${major} ${major}, ${major} ${major}, ${minor} ${minor}, ${minor} ${minor}`
+    } else {
+      this.element.style.backgroundImage = ""
+      this.element.style.backgroundSize = ""
+    }
   }
 
   async saveToServer() {

@@ -3,6 +3,8 @@
   rows = config['rows'] || 8
   checkbox_style = config['checkbox_style'] || 'square'
   title = config['title'].presence || 'Tasks'
+  row_height = config['row_height'] || 28
+  items = config['items'] || []
 
   checkbox = checkbox_style == 'circle' ? '○' : '□'
 %>
@@ -10,10 +12,15 @@
 <div class="h-full flex flex-col text-xs">
   <div class="font-semibold p-1 border-b border-black"><%= title %></div>
   <div class="flex-1">
-    <% rows.times do %>
-      <div class="flex items-center border-b border-gray-200 px-1" style="height: 18px;">
+    <% rows.times do |i| %>
+      <% item_text = items[i] || '' %>
+      <div class="flex items-center border-b border-gray-200 px-1" style="height: <%= row_height %>px;">
         <span class="mr-2 text-[10px]"><%= checkbox %></span>
-        <div class="flex-1 border-b border-dotted border-gray-300"></div>
+        <% if item_text.present? %>
+          <span class="flex-1 truncate"><%= item_text %></span>
+        <% else %>
+          <div class="flex-1 border-b border-dotted border-gray-300"></div>
+        <% end %>
       </div>
     <% end %>
   </div>
