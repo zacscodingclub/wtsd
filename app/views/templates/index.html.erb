@@ -191,7 +191,12 @@
           </div>
 
           <%# Paper size selector %>
-          <% paper_size_labels = { "letter" => "Letter (8.5\" x 11\")", "a4" => "A4 (210mm x 297mm)" } %>
+          <% paper_size_labels = {
+              "letter" => "Letter (8.5\" × 11\")",
+              "a4" => "A4 (210 × 297mm)",
+              "half_letter" => "Half Letter (5.5\" × 8.5\")",
+              "a5" => "A5 (148 × 210mm)"
+            } %>
           <div>
             <%= f.label :paper_size, "Paper Size", class: "block text-sm font-medium text-gray-700 mb-2" %>
             <div class="flex gap-4">

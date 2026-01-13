@@ -532,9 +532,9 @@ export default class extends Controller {
 
   updateGridDisplay() {
     if (this.showGridValue) {
-      const isLetter = this.paperSizeValue === "letter"
-      const major = isLetter ? "1in" : "20mm"
-      const minor = isLetter ? "0.25in" : "5mm"
+      const isInchBased = ["letter", "half_letter"].includes(this.paperSizeValue)
+      const major = isInchBased ? "1in" : "20mm"
+      const minor = isInchBased ? "0.25in" : "5mm"
 
       this.element.style.backgroundImage = `
         linear-gradient(to right, rgba(0,0,0,0.15) 1px, transparent 1px),

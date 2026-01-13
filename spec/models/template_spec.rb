@@ -20,6 +20,10 @@ RSpec.describe Template, type: :model do
       template.paper_size = :a4
       expect(template).to be_valid
     end
+
+    it "supports all paper sizes" do
+      expect(Template.paper_sizes.keys).to contain_exactly("letter", "a4", "half_letter", "a5")
+    end
   end
 
   describe "components" do
