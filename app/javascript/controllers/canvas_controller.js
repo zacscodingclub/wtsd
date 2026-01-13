@@ -599,21 +599,36 @@ export default class extends Controller {
   }
 
   populateRuler(ruler, direction) {
+    const isInchBased = ["letter", "half_letter"].includes(this.paperSizeValue)
+
+    // Paper dimensions in physical units
+    const dimensions = {
+      letter: { width: 8.5, height: 11 },
+      half_letter: { width: 5.5, height: 8.5 },
+      a4: { width: 210, height: 297 },
+      a5: { width: 148, height: 210 }
+    }
+
+    const dims = dimensions[this.paperSizeValue] || dimensions.letter
+    const max = direction === "horizontal" ? dims.width : dims.height
+    const unit = isInchBased ? '"' : ""
+    const step = isInchBased ? 1 : 10 // 1 inch or 10mm
+
     ruler.innerHTML = ""
 
-    // Rulers show 10% intervals to match grid lines
-    for (let percent = 0; percent <= 100; percent += 10) {
+    for (let i = 0; i <= max; i += step) {
       const tick = document.createElement("div")
-      tick.className = "absolute text-[9px] text-gray-500"
+      tick.className = "absolute"
+      const percent = (i / max) * 100
 
       if (direction === "horizontal") {
         tick.style.left = `${percent}%`
-        tick.style.top = "0"
-        tick.innerHTML = `<span class="absolute -translate-x-1/2">${percent}%</span>`
+        tick.style.bottom = "0"
+        tick.innerHTML = `<span class="absolute left-0 -translate-x-1/2 whitespace-nowrap">${i}${unit}</span>`
       } else {
         tick.style.top = `${percent}%`
-        tick.style.right = "2px"
-        tick.innerHTML = `<span class="absolute -translate-y-1/2 text-right">${percent}%</span>`
+        tick.style.right = "0"
+        tick.innerHTML = `<span class="absolute right-1 -translate-y-1/2 whitespace-nowrap">${i}${unit}</span>`
       }
 
       ruler.appendChild(tick)
