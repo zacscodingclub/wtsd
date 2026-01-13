@@ -566,6 +566,9 @@ export default class extends Controller {
   }
 
   updateGridDisplay() {
+    const rulerTop = document.getElementById("ruler-top")
+    const rulerLeft = document.getElementById("ruler-left")
+
     if (this.showGridValue) {
       // Grid shows snap positions: 10% major lines, 5% minor lines
       this.element.style.backgroundImage = `
@@ -575,9 +578,62 @@ export default class extends Controller {
         linear-gradient(to bottom, rgba(0,0,0,0.06) 1px, transparent 1px)
       `
       this.element.style.backgroundSize = `10% 10%, 10% 10%, 5% 5%, 5% 5%`
+
+      // Show rulers
+      if (rulerTop) {
+        rulerTop.classList.remove("hidden")
+        this.populateRuler(rulerTop, "horizontal")
+      }
+      if (rulerLeft) {
+        rulerLeft.classList.remove("hidden")
+        this.populateRuler(rulerLeft, "vertical")
+      }
     } else {
       this.element.style.backgroundImage = ""
       this.element.style.backgroundSize = ""
+
+      // Hide rulers
+      if (rulerTop) rulerTop.classList.add("hidden")
+      if (rulerLeft) rulerLeft.classList.add("hidden")
+    }
+  }
+
+  populateRuler(ruler, direction) {
+    const isInchBased = ["letter", "half_letter"].includes(this.paperSizeValue)
+
+    // Get paper dimensions
+    const dimensions = {
+      letter: { width: 8.5, height: 11 },
+      half_letter: { width: 5.5, height: 8.5 },
+      a4: { width: 210, height: 297 },
+      a5: { width: 148, height: 210 }
+    }
+
+    const dims = dimensions[this.paperSizeValue] || dimensions.letter
+    const max = direction === "horizontal" ? dims.width : dims.height
+    const unit = isInchBased ? '"' : ""
+
+    ruler.innerHTML = ""
+
+    // Create tick marks
+    const step = isInchBased ? 1 : 10 // 1 inch or 10mm
+    for (let i = 0; i <= max; i += step) {
+      const tick = document.createElement("div")
+      tick.className = "absolute"
+
+      if (direction === "horizontal") {
+        const percent = (i / max) * 100
+        tick.style.left = `${percent}%`
+        tick.style.top = "0"
+        tick.innerHTML = `<span class="absolute -translate-x-1/2">${i}${unit}</span>`
+      } else {
+        const percent = (i / max) * 100
+        tick.style.top = `${percent}%`
+        tick.style.right = "2px"
+        tick.innerHTML = `<span class="absolute -translate-y-1/2">${i}${unit}</span>`
+      }
+
+      ruler.appendChild(tick)
     }
   }
 
