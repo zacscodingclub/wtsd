@@ -2,7 +2,7 @@ services:
   app:
     build: .
     ports:
-      - "80:80"
+      - "8086:80"
     environment:
       - RAILS_MASTER_KEY=${RAILS_MASTER_KEY}
       - WTSD_DATABASE_PASSWORD=${POSTGRES_PASSWORD}
